@@ -27,7 +27,7 @@ export default async function HomesPage() {
       <PublicHeader />
 
       {/* Main Homes Search Client */}
-      <main className="flex-1">
+      <main id="main-content" className="flex-1">
         <Suspense
           fallback={
             <div className="flex flex-col items-center justify-center py-32 text-slate-400">

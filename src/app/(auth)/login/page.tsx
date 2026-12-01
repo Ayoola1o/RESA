@@ -15,7 +15,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import Logo from '@/components/logo';
 import { loginAction } from '@/server/actions/prophunta-actions';
-import { ShieldCheck, ArrowRight, Loader2, KeyRound } from 'lucide-react';
+import { ShieldCheck, Loader2, KeyRound } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useUserRole } from '@/context/UserRoleContext';
 
@@ -28,8 +28,7 @@ function LoginContent() {
   const { toast } = useToast();
   const { refreshUser } = useUserRole();
   const searchParams = useSearchParams();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const checkEmail = searchParams.get('checkEmail') === '1';
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -59,11 +58,8 @@ function LoginContent() {
       description: `Signed in as ${res.user.name} (${res.user.role})`,
     });
 
-    if (res.user.role === 'ADMIN') {
-      window.location.href = '/admin';
-    } else {
-      window.location.href = '/dashboard';
-    }
+    // Client-side navigation avoids a full page reload
+    router.replace(res.user.role === 'ADMIN' ? '/admin' : '/dashboard');
   };
 
   return (
@@ -96,7 +92,7 @@ function LoginContent() {
 
         {/* 2 Value Pillars */}
         <div className="space-y-3 pt-2">
-          <div className="flex items-start gap-3 p-3 rounded-xl bg-white border border-slate-200/80 shadow-2xs">
+          <div className="flex items-start gap-3 p-3 rounded-xl bg-white border border-slate-200/80 shadow-sm">
             <ShieldCheck className="h-5 w-5 text-lime-700 mt-0.5 shrink-0" />
             <div>
               <h4 className="text-xs font-bold text-slate-900">Documented Title Reviews</h4>
@@ -105,7 +101,7 @@ function LoginContent() {
               </p>
             </div>
           </div>
-          <div className="flex items-start gap-3 p-3 rounded-xl bg-white border border-slate-200/80 shadow-2xs">
+          <div className="flex items-start gap-3 p-3 rounded-xl bg-white border border-slate-200/80 shadow-sm">
             <KeyRound className="h-5 w-5 text-lime-700 mt-0.5 shrink-0" />
             <div>
               <h4 className="text-xs font-bold text-slate-900">Physical & Video Inspections</h4>
@@ -128,8 +124,14 @@ function LoginContent() {
           </CardDescription>
         </CardHeader>
         <CardContent>
+          {checkEmail && (
+            <div role="status" className="mb-4 rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-xs font-medium text-emerald-900">
+              Check your inbox and confirm your email before signing in.
+            </div>
+          )}
+
           {error && (
-            <div className="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-600 font-medium">
+            <div role="alert" className="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-600 font-medium">
               {error}
             </div>
           )}
@@ -142,8 +144,7 @@ function LoginContent() {
                 name="email"
                 type="email"
                 placeholder="name@example.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                autoComplete="email"
                 required
                 className="h-10 rounded-xl"
               />
@@ -161,8 +162,7 @@ function LoginContent() {
                 name="password"
                 type="password"
                 placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="current-password"
                 required
                 className="h-10 rounded-xl"
               />
@@ -183,8 +183,6 @@ function LoginContent() {
               )}
             </Button>
           </form>
-
-          {searchParams.get('checkEmail') === '1' && <p className="mb-4 rounded-lg bg-lime-50 p-3 text-xs text-lime-900">Check your inbox and confirm your email before signing in.</p>}
 
           <div className="mt-4 text-center text-xs text-slate-500">
             Don&apos;t have an account?{' '}

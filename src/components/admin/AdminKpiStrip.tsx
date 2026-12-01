@@ -83,7 +83,7 @@ export function AdminKpiStrip({
   return (
     <div className="space-y-4">
       {/* --- GOVERNANCE MODE BANNER & TOP COMMAND BAR --- */}
-      <div className="rounded-2xl bg-white border border-slate-200/90 shadow-2xs p-4 sm:p-5 space-y-4">
+      <div className="rounded-2xl bg-white border border-slate-200/90 shadow-sm p-4 sm:p-5 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
@@ -173,7 +173,7 @@ export function AdminKpiStrip({
       {/* --- TOP ROW: 4 HIGH-CONTRAST KPI & SLA METRIC CARDS --- */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {/* Metric 1: Pending Approvals */}
-        {can('approvals.view_assigned') && <Card className="rounded-2xl border-slate-200/90 shadow-2xs bg-white hover:border-slate-300 transition-colors">
+        {can('approvals.view_assigned') && <Card className="rounded-2xl border-slate-200/90 shadow-sm bg-white hover:border-slate-300 transition-colors">
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
@@ -200,7 +200,7 @@ export function AdminKpiStrip({
         </Card>}
 
         {/* Metric 2: Active Inspections Today */}
-        {can('inspections.view') && <Card className="rounded-2xl border-slate-200/90 shadow-2xs bg-white hover:border-slate-300 transition-colors">
+        {can('inspections.view') && <Card className="rounded-2xl border-slate-200/90 shadow-sm bg-white hover:border-slate-300 transition-colors">
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
@@ -223,7 +223,7 @@ export function AdminKpiStrip({
         </Card>}
 
         {/* Metric 3: Open Trust & Safety Flags */}
-        {can('reports.view') && <Card className="rounded-2xl border-slate-200/90 shadow-2xs bg-white hover:border-slate-300 transition-colors">
+        {can('reports.view') && <Card className="rounded-2xl border-slate-200/90 shadow-sm bg-white hover:border-slate-300 transition-colors">
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
@@ -250,7 +250,7 @@ export function AdminKpiStrip({
         </Card>}
 
         {/* Metric 4: Sensitive Data / Audit Events (24h) */}
-        {can('audit_logs.view') && <Card className="rounded-2xl border-slate-200/90 shadow-2xs bg-white hover:border-slate-300 transition-colors">
+        {can('audit_logs.view') && <Card className="rounded-2xl border-slate-200/90 shadow-sm bg-white hover:border-slate-300 transition-colors">
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">

@@ -48,6 +48,16 @@ import {
   DialogTrigger,
   DialogFooter,
 } from '@/components/ui/dialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { useUserRole } from '@/context/UserRoleContext';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -149,6 +159,7 @@ function ProfileContent() {
   const [propertyCount, setPropertyCount] = useState(0);
   const [savedCount, setSavedCount] = useState(0);
   const [documents, setDocuments] = useState<UserDocument[]>([]);
+  const [pendingDelete, setPendingDelete] = useState<{ id: string; title: string } | null>(null);
   const [loadingOverview, setLoadingOverview] = useState(true);
 
   // Document management states
@@ -358,9 +369,13 @@ function ProfileContent() {
   };
 
   const handleDeleteDocument = async (docId: string, docTitle: string) => {
-    if (!confirm(`Are you sure you want to remove "${docTitle}" from your credential vault?`)) {
-      return;
-    }
+    setPendingDelete({ id: docId, title: docTitle });
+  };
+
+  const confirmDeleteDocument = async () => {
+    if (!pendingDelete) return;
+    const { id: docId, title: docTitle } = pendingDelete;
+    setPendingDelete(null);
 
     try {
       const res = await deleteUserDocumentAction(docId);
@@ -1294,6 +1309,26 @@ function ProfileContent() {
           </div>
         </TabsContent>
       </Tabs>
+
+      <AlertDialog open={!!pendingDelete} onOpenChange={(open) => { if (!open) setPendingDelete(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remove document from vault?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {`"${pendingDelete?.title ?? ''}" will be securely purged from your credential vault. This action cannot be undone.`}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-rose-600 text-white hover:bg-rose-700"
+              onClick={() => void confirmDeleteDocument()}
+            >
+              Remove
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

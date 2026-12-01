@@ -244,7 +244,7 @@ export function ApprovalWorkbench({
       {/* =========================================================================
           SECTION 1: PROPERTY VERIFICATION & APPROVAL QUEUE
          ========================================================================= */}
-      {mode === 'verification' && <Card className="rounded-2xl border-slate-200/90 shadow-2xs bg-white overflow-hidden">
+      {mode === 'verification' && <Card className="rounded-2xl border-slate-200/90 shadow-sm bg-white overflow-hidden">
         <CardHeader className="pb-3 border-b border-slate-100 bg-slate-50/50">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
@@ -424,7 +424,7 @@ export function ApprovalWorkbench({
       {/* =========================================================================
           SECTION 2: FOUR-EYES DUAL-CUSTODY APPROVAL QUEUE (PHASE 5)
          ========================================================================= */}
-      {mode === 'approvals' && <Card className="rounded-2xl border-slate-200/90 shadow-2xs bg-white overflow-hidden">
+      {mode === 'approvals' && <Card className="rounded-2xl border-slate-200/90 shadow-sm bg-white overflow-hidden">
         <CardHeader className="pb-3 border-b border-slate-100 bg-slate-50/50">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>

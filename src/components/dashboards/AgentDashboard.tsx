@@ -191,7 +191,7 @@ export default function AgentDashboard({
         <div className="rounded-2xl border border-slate-200/90 bg-white p-3.5 sm:p-4 shadow-xs min-w-0">
           <div className="flex items-center justify-between">
             <div className="h-9 w-9 rounded-xl bg-lime-50 text-lime-800 flex items-center justify-center font-bold shrink-0">
-              <Building className="h-4.5 w-4.5" />
+              <Building className="h-[18px] w-[18px]" />
             </div>
             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider truncate ml-1">Portfolio</span>
           </div>
@@ -204,7 +204,7 @@ export default function AgentDashboard({
         <div className="rounded-2xl border border-slate-200/90 bg-white p-3.5 sm:p-4 shadow-xs min-w-0">
           <div className="flex items-center justify-between">
             <div className="h-9 w-9 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center font-bold shrink-0">
-              <Clock className="h-4.5 w-4.5" />
+              <Clock className="h-[18px] w-[18px]" />
             </div>
             <span className="text-[10px] font-bold text-amber-600 uppercase tracking-wider truncate ml-1">Verification</span>
           </div>
@@ -217,7 +217,7 @@ export default function AgentDashboard({
         <div className="rounded-2xl border border-slate-200/90 bg-white p-3.5 sm:p-4 shadow-xs min-w-0">
           <div className="flex items-center justify-between">
             <div className="h-9 w-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold shrink-0">
-              <Calendar className="h-4.5 w-4.5" />
+              <Calendar className="h-[18px] w-[18px]" />
             </div>
             <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-wider truncate ml-1">Showings</span>
           </div>
@@ -230,7 +230,7 @@ export default function AgentDashboard({
         <div className="rounded-2xl border border-slate-200/90 bg-white p-3.5 sm:p-4 shadow-xs min-w-0">
           <div className="flex items-center justify-between">
             <div className="h-9 w-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center font-bold shrink-0">
-              <FileSignature className="h-4.5 w-4.5" />
+              <FileSignature className="h-[18px] w-[18px]" />
             </div>
             <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider truncate ml-1">Mandates</span>
           </div>

@@ -81,7 +81,7 @@ export default function PropertyCard({ property, className = '' }: PropertyCardP
           )}
           <span
             className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold text-white shadow-xs shrink-0 ${
-              isRent ? 'bg-slate-900/80 backdrop-blur-xs' : 'bg-slate-800/80 backdrop-blur-xs'
+              isRent ? 'bg-slate-900/80 backdrop-blur-sm' : 'bg-slate-800/80 backdrop-blur-sm'
             }`}
           >
             {statusLabel}

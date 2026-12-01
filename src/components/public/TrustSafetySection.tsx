@@ -59,7 +59,7 @@ export default function TrustSafetySection() {
           {VERIFICATION_PILLARS.map((p, idx) => (
             <div
               key={p.title}
-              className="p-7 rounded-2xl bg-white/5 border border-white/10 hover:border-lime-500/30 transition-all backdrop-blur-xs flex items-start gap-4"
+              className="p-7 rounded-2xl bg-white/5 border border-white/10 hover:border-lime-500/30 transition-all backdrop-blur-sm flex items-start gap-4"
             >
               <div className="h-10 w-10 rounded-xl bg-lime-600/20 border border-lime-500/30 text-lime-400 flex items-center justify-center shrink-0">
                 <CheckCircle className="h-5 w-5" />

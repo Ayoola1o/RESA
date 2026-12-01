@@ -805,7 +805,7 @@ function AddPropertyWizard() {
                   size="sm"
                   onClick={handleGenerateDescription}
                   disabled={isPending}
-                  className="h-8 text-xs text-emerald-700 bg-emerald-50/60 hover:bg-emerald-100/70 border-emerald-200/80 rounded-xl font-semibold gap-1.5 shadow-2xs transition-all"
+                  className="h-8 text-xs text-emerald-700 bg-emerald-50/60 hover:bg-emerald-100/70 border-emerald-200/80 rounded-xl font-semibold gap-1.5 shadow-sm transition-all"
                 >
                   {isPending ? (
                     <>

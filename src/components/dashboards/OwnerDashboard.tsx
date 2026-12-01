@@ -253,7 +253,7 @@ export default function OwnerDashboard({
         <div className="rounded-2xl border border-slate-200/90 bg-white p-3.5 sm:p-4 shadow-xs min-w-0">
           <div className="flex items-center justify-between">
             <div className="h-9 w-9 rounded-xl bg-lime-50 text-lime-800 flex items-center justify-center font-bold shrink-0">
-              <Building className="h-4.5 w-4.5" />
+              <Building className="h-[18px] w-[18px]" />
             </div>
             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider truncate ml-1">Portfolio</span>
           </div>
@@ -266,7 +266,7 @@ export default function OwnerDashboard({
         <div className="rounded-2xl border border-slate-200/90 bg-white p-3.5 sm:p-4 shadow-xs min-w-0">
           <div className="flex items-center justify-between">
             <div className="h-9 w-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold shrink-0">
-              <Percent className="h-4.5 w-4.5" />
+              <Percent className="h-[18px] w-[18px]" />
             </div>
             <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-wider truncate ml-1">Occupancy</span>
           </div>
@@ -281,7 +281,7 @@ export default function OwnerDashboard({
         <div className="rounded-2xl border border-slate-200/90 bg-white p-3.5 sm:p-4 shadow-xs min-w-0">
           <div className="flex items-center justify-between">
             <div className="h-9 w-9 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center font-bold shrink-0">
-              <Clock className="h-4.5 w-4.5" />
+              <Clock className="h-[18px] w-[18px]" />
             </div>
             <span className="text-[10px] font-bold text-amber-600 uppercase tracking-wider truncate ml-1">Pending</span>
           </div>
@@ -294,7 +294,7 @@ export default function OwnerDashboard({
         <div className="rounded-2xl border border-slate-200/90 bg-white p-3.5 sm:p-4 shadow-xs min-w-0">
           <div className="flex items-center justify-between">
             <div className="h-9 w-9 rounded-xl bg-lime-50 text-lime-800 flex items-center justify-center font-bold shrink-0">
-              <FileText className="h-4.5 w-4.5" />
+              <FileText className="h-[18px] w-[18px]" />
             </div>
             <span className="text-[10px] font-bold text-lime-700 uppercase tracking-wider truncate ml-1">Offers</span>
           </div>
@@ -307,7 +307,7 @@ export default function OwnerDashboard({
         <div className="col-span-2 sm:col-span-1 xl:col-span-1 rounded-2xl border border-slate-200/90 bg-white p-3.5 sm:p-4 shadow-xs min-w-0">
           <div className="flex items-center justify-between">
             <div className="h-9 w-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center font-bold shrink-0">
-              <DollarSign className="h-4.5 w-4.5" />
+              <DollarSign className="h-[18px] w-[18px]" />
             </div>
             <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider truncate ml-1">Asset Value</span>
           </div>
@@ -342,7 +342,7 @@ export default function OwnerDashboard({
               {pendingInspections.slice(0, 3).map((insp) => (
                 <div
                   key={insp.id}
-                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-white border border-amber-200 shadow-2xs text-xs"
+                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-white border border-amber-200 shadow-sm text-xs"
                 >
                   <div>
                     <p className="font-bold text-slate-900">{insp.propertyTitle}</p>
@@ -394,7 +394,7 @@ export default function OwnerDashboard({
               {pendingApplications.slice(0, 3).map((app) => (
                 <div
                   key={app.id}
-                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-white border border-lime-200 shadow-2xs text-xs"
+                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-white border border-lime-200 shadow-sm text-xs"
                 >
                   <div>
                     <div className="flex items-center gap-2">
@@ -461,7 +461,7 @@ export default function OwnerDashboard({
                   type="button"
                   onClick={() => setStatusFilter(st)}
                   className={`px-2.5 py-1 rounded-lg font-semibold transition ${
-                    statusFilter === st ? 'bg-white text-slate-900 shadow-2xs font-bold' : 'text-slate-500 hover:text-slate-800'
+                    statusFilter === st ? 'bg-white text-slate-900 shadow-sm font-bold' : 'text-slate-500 hover:text-slate-800'
                   }`}
                 >
                   {st}
