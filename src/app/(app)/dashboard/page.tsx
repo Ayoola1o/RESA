@@ -111,7 +111,7 @@ export default function DashboardPage() {
             <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight font-headline">
               Welcome back, {userName}
             </h1>
-            <Badge className="bg-lime-600 text-white font-bold text-xs shadow-2xs">
+            <Badge className="bg-lime-600 text-white font-bold text-xs shadow-sm">
               {activeRole === 'SEEKER'
                 ? 'Property Seeker'
                 : activeRole === 'OWNER'

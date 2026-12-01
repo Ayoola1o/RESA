@@ -194,7 +194,7 @@ export default function SeekerDashboard({
         <div className="rounded-2xl border border-slate-200/90 bg-white p-3.5 sm:p-4 shadow-xs min-w-0">
           <div className="flex items-center justify-between">
             <div className="h-9 w-9 rounded-xl bg-lime-50 text-lime-800 flex items-center justify-center font-bold shrink-0">
-              <Bookmark className="h-4.5 w-4.5" />
+              <Bookmark className="h-[18px] w-[18px]" />
             </div>
             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider truncate ml-1">Saved</span>
           </div>
@@ -207,7 +207,7 @@ export default function SeekerDashboard({
         <div className="rounded-2xl border border-slate-200/90 bg-white p-3.5 sm:p-4 shadow-xs min-w-0">
           <div className="flex items-center justify-between">
             <div className="h-9 w-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold shrink-0">
-              <Calendar className="h-4.5 w-4.5" />
+              <Calendar className="h-[18px] w-[18px]" />
             </div>
             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider truncate ml-1">Inspections</span>
           </div>
@@ -222,7 +222,7 @@ export default function SeekerDashboard({
         <div className="rounded-2xl border border-slate-200/90 bg-white p-3.5 sm:p-4 shadow-xs min-w-0">
           <div className="flex items-center justify-between">
             <div className="h-9 w-9 rounded-xl bg-lime-50 text-lime-800 flex items-center justify-center font-bold shrink-0">
-              <FileText className="h-4.5 w-4.5" />
+              <FileText className="h-[18px] w-[18px]" />
             </div>
             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider truncate ml-1">Applications</span>
           </div>
@@ -235,7 +235,7 @@ export default function SeekerDashboard({
         <div className="rounded-2xl border border-slate-200/90 bg-white p-3.5 sm:p-4 shadow-xs min-w-0">
           <div className="flex items-center justify-between">
             <div className="h-9 w-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center font-bold shrink-0">
-              <MessageSquare className="h-4.5 w-4.5" />
+              <MessageSquare className="h-[18px] w-[18px]" />
             </div>
             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider truncate ml-1">Enquiries</span>
           </div>
@@ -277,7 +277,7 @@ export default function SeekerDashboard({
               <Link
                 key={idx}
                 href={`/marketplace?search=${encodeURIComponent(query)}`}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-lime-50 border border-slate-200 hover:border-lime-300 text-xs font-semibold text-slate-700 hover:text-lime-800 transition group shadow-2xs"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-lime-50 border border-slate-200 hover:border-lime-300 text-xs font-semibold text-slate-700 hover:text-lime-800 transition group shadow-sm"
               >
                 <Search className="h-3 w-3 text-slate-400 group-hover:text-lime-600" />
                 <span>{query}</span>
@@ -332,7 +332,7 @@ export default function SeekerDashboard({
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
             {applications.map((app) => (
-              <Card key={app.id} className="border border-slate-200/90 shadow-2xs hover:border-lime-400 transition">
+              <Card key={app.id} className="border border-slate-200/90 shadow-sm hover:border-lime-400 transition">
                 <CardHeader className="pb-3">
                   <div className="flex items-start justify-between gap-2">
                     <div>

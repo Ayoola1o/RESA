@@ -31,7 +31,7 @@ function AppLayoutShell({ children }: { children: ReactNode }) {
         )}
       >
         <Header />
-        <main className="flex-1 px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6 lg:py-8 max-w-[1600px] w-full mx-auto pb-24 lg:pb-8">
+        <main id="main-content" className="flex-1 px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6 lg:py-8 max-w-[1600px] w-full mx-auto pb-24 lg:pb-8">
           {children}
         </main>
         <Suspense fallback={null}>

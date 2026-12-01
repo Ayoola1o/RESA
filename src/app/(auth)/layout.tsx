@@ -23,9 +23,9 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
         <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 h-96 w-96 rounded-full bg-lime-500/10 blur-[130px] pointer-events-none" />
 
         {/* Content Container */}
-        <div className="relative z-10 w-full flex items-center justify-center">
+        <main id="main-content" className="relative z-10 w-full flex items-center justify-center">
           {children}
-        </div>
+        </main>
       </div>
     </UserRoleProvider>
   );

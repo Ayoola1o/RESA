@@ -83,7 +83,7 @@ export default function Header() {
       } catch {}
     }
     await logoutAction();
-    window.location.href = '/login';
+    router.replace('/login');
   };
 
   const handleSearch = (e: React.FormEvent) => {
@@ -104,7 +104,7 @@ export default function Header() {
           <Sheet>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon" className="h-9 w-9 text-slate-700 hover:text-slate-900 hover:bg-slate-100 rounded-xl">
-                <Menu className="h-4.5 w-4.5" />
+                <Menu className="h-[18px] w-[18px]" />
                 <span className="sr-only">Open navigation menu</span>
               </Button>
             </SheetTrigger>
@@ -150,7 +150,7 @@ export default function Header() {
 
           <Link href="/dashboard" className="flex items-center gap-2 shrink-0">
             <div className="flex h-7.5 w-7.5 items-center justify-center rounded-lg bg-lime-600 text-white shadow-xs p-1">
-              <Logo className="h-5.5 w-5.5" />
+              <Logo className="h-5 w-5" />
             </div>
             <span className="font-extrabold text-slate-900 tracking-tight text-sm sm:text-base hidden min-[400px]:inline">PropHunta</span>
           </Link>
@@ -168,16 +168,16 @@ export default function Header() {
             aria-label={isDesktopOpen ? "Close sidebar" : "Open sidebar"}
           >
             {isDesktopOpen ? (
-              <PanelLeftClose className="h-4.5 w-4.5 text-slate-600" />
+              <PanelLeftClose className="h-[18px] w-[18px] text-slate-600" />
             ) : (
-              <PanelLeftOpen className="h-4.5 w-4.5 text-lime-700" />
+              <PanelLeftOpen className="h-[18px] w-[18px] text-lime-700" />
             )}
           </Button>
 
           {!isDesktopOpen && (
             <Link href="/dashboard" className="flex items-center gap-2 group animate-in fade-in duration-200">
               <div className="flex h-7.5 w-7.5 items-center justify-center rounded-lg bg-gradient-to-br from-lime-500 to-lime-700 text-white shadow-xs p-1 group-hover:scale-105 transition-transform">
-                <Logo className="h-5.5 w-5.5" />
+                <Logo className="h-5 w-5" />
               </div>
               <div className="flex items-center gap-1">
                 <span className="font-extrabold text-slate-900 tracking-tight text-sm">PropHunta</span>
@@ -203,7 +203,7 @@ export default function Header() {
                 }
               }}
               placeholder="Search verified homes..."
-              className="w-full h-9 pl-8.5 sm:pl-9 pr-14 rounded-xl border border-slate-200/90 bg-slate-50/70 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-lime-500/30 focus:border-lime-600 focus:bg-white transition-all shadow-2xs"
+              className="w-full h-9 pl-8.5 sm:pl-9 pr-14 rounded-xl border border-slate-200/90 bg-slate-50/70 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-lime-500/30 focus:border-lime-600 focus:bg-white transition-all shadow-sm"
             />
             {searchQuery && (
               <button
@@ -222,7 +222,7 @@ export default function Header() {
             <button
               type="button"
               onClick={() => searchInputRef.current?.focus()}
-              className="absolute right-2 top-1/2 -translate-y-1/2 hidden sm:flex items-center gap-1 text-[10px] font-semibold text-slate-400 hover:text-slate-600 bg-white border border-slate-200 px-1.5 py-0.5 rounded-md shadow-2xs cursor-pointer transition-colors"
+              className="absolute right-2 top-1/2 -translate-y-1/2 hidden sm:flex items-center gap-1 text-[10px] font-semibold text-slate-400 hover:text-slate-600 bg-white border border-slate-200 px-1.5 py-0.5 rounded-md shadow-sm cursor-pointer transition-colors"
               title="Focus search (⌘K or Ctrl+K)"
               aria-label="Search shortcut"
             >
@@ -237,7 +237,7 @@ export default function Header() {
       <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
         {/* Active Trust Node: Logo Icon Badge Alone */}
         <div
-          className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-lime-50 border border-lime-200/80 text-lime-800 shadow-2xs hover:bg-lime-100/80 transition-all cursor-default shrink-0 group"
+          className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-lime-50 border border-lime-200/80 text-lime-800 shadow-sm hover:bg-lime-100/80 transition-all cursor-default shrink-0 group"
           title="Active Trust Node: Lagos / Abuja • 100% Verified & Operational"
           aria-label="Active Trust Node: Lagos / Abuja"
         >
@@ -254,7 +254,7 @@ export default function Header() {
             <Button
               variant="outline"
               size="icon"
-              className="h-9 w-9 rounded-xl border-lime-200 bg-lime-50/70 hover:bg-lime-100/80 text-lime-800 shadow-2xs transition-all shrink-0 hover:scale-105"
+              className="h-9 w-9 rounded-xl border-lime-200 bg-lime-50/70 hover:bg-lime-100/80 text-lime-800 shadow-sm transition-all shrink-0 hover:scale-105"
               title="AI Property Recommendations & Market Insights"
               aria-label="AI Recommendations"
             >

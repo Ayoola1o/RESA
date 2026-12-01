@@ -522,7 +522,7 @@ export default function GooglePropertyMap({
       {status === 'loading' && (
         <div
           style={{ height }}
-          className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-slate-50/90 backdrop-blur-xs animate-pulse"
+          className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-slate-50/90 backdrop-blur-sm animate-pulse"
         >
           <div className="h-8 w-8 rounded-full border-2 border-lime-600 border-t-transparent animate-spin mb-3" />
           <span className="text-xs font-bold text-slate-600">Loading Google Maps Platform...</span>
