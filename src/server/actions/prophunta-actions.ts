@@ -68,7 +68,12 @@ import { verificationAssignmentService } from '../services/verification-assignme
 // --- AUTHENTICATION ACTIONS ---
 
 export async function getCurrentUserAction(): Promise<User | null> {
-  return authService.getCurrentUser();
+  try {
+    return await authService.getCurrentUser();
+  } catch (err) {
+    console.error('getCurrentUserAction failed:', err);
+    return null;
+  }
 }
 
 export async function loginAction(formData: FormData): Promise<{ success: boolean; user?: User; error?: string }> {
@@ -645,8 +650,14 @@ export async function submitApplicationAction(data: {
 }
 
 export async function getUserApplicationsAction() {
-  const user = await authService.requireUser();
-  return applicationService.getUserApplications(user);
+  try {
+    const user = await authService.getCurrentUser();
+    if (!user) return [];
+    return await applicationService.getUserApplications(user);
+  } catch (err) {
+    console.error('getUserApplicationsAction failed:', err);
+    return [];
+  }
 }
 
 export async function updateApplicationStatusAction(
