@@ -217,8 +217,14 @@ export async function getPropertyAction(id: string): Promise<Property | null> {
 }
 
 export async function getUserPropertiesAction(): Promise<Property[]> {
-  const user = await authService.requireUser();
-  return propertyService.getUserProperties(user.id);
+  try {
+    const user = await authService.getCurrentUser();
+    if (!user) return [];
+    return await propertyService.getUserProperties(user.id);
+  } catch (err) {
+    console.error('getUserPropertiesAction failed:', err);
+    return [];
+  }
 }
 
 export async function createPropertyDraftAction(
@@ -513,9 +519,15 @@ export async function requestInspectionAction(data: {
 }
 
 export async function getUserInspectionsAction() {
-  const user = await authService.requireUser();
-  if (user.role === 'ADMIN') await staffAuthorizationService.requirePermission(user, 'inspections.view');
-  return inspectionService.getUserInspections(user);
+  try {
+    const user = await authService.getCurrentUser();
+    if (!user) return [];
+    if (user.role === 'ADMIN') await staffAuthorizationService.requirePermission(user, 'inspections.view');
+    return await inspectionService.getUserInspections(user);
+  } catch (err) {
+    console.error('getUserInspectionsAction failed:', err);
+    return [];
+  }
 }
 
 export async function updateInspectionStatusAction(
@@ -601,8 +613,14 @@ export async function replyEnquiryAction(
 }
 
 export async function getUserEnquiriesAction() {
-  const user = await authService.requireUser();
-  return enquiryService.getUserEnquiries(user);
+  try {
+    const user = await authService.getCurrentUser();
+    if (!user) return [];
+    return await enquiryService.getUserEnquiries(user);
+  } catch (err) {
+    console.error('getUserEnquiriesAction failed:', err);
+    return [];
+  }
 }
 
 export async function getEnquiryAction(id: string) {
