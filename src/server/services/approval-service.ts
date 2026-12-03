@@ -336,6 +336,30 @@ export class ApprovalService {
 
   private async executeAction(request: ApprovalRequest, operatorStaffId: string): Promise<void> {
     switch (request.actionType) {
+      case 'PROPERTY_SUSPEND': {
+        const prop = await propertyRepository.findById(request.targetResourceId);
+        if (!prop) throw new Error('Target property no longer exists.');
+        await propertyRepository.update(request.targetResourceId, {
+          listingStatus: 'SUSPENDED',
+          availabilityStatus: 'UNAVAILABLE',
+        });
+        await auditRepository.create({
+          actorId: request.requesterUserId,
+          actorEmail: request.requesterEmail,
+          actorRole: 'ADMIN',
+          action: 'LISTING_SUSPENDED',
+          objectType: 'PROPERTY',
+          objectId: request.targetResourceId,
+          result: 'SUCCESS',
+          metadata: {
+            approvalRequestId: request.id,
+            operatorStaffId,
+            reason: request.reason,
+          },
+        });
+        break;
+      }
+
       case 'PROPERTY_RESTORE': {
         const prop = await propertyRepository.findById(request.targetResourceId);
         if (!prop) throw new Error('Target property no longer exists.');
@@ -359,6 +383,7 @@ export class ApprovalService {
           result: 'SUCCESS',
           metadata: {
             approvalRequestId: request.id,
+            operatorStaffId,
             reason: request.reason,
           },
         });
@@ -368,6 +393,7 @@ export class ApprovalService {
       case 'USER_SUSPENSION': {
         const user = await userRepository.findById(request.targetResourceId);
         if (!user) throw new Error('Target user no longer exists.');
+        if (user.role === 'ADMIN') throw new Error('Manage staff accounts through Staff & RBAC.');
         await userRepository.update(request.targetResourceId, {
           verificationStatus: 'SUSPENDED',
         });
@@ -383,6 +409,33 @@ export class ApprovalService {
           result: 'SUCCESS',
           metadata: {
             approvalRequestId: request.id,
+            operatorStaffId,
+            reason: request.reason,
+          },
+        });
+        break;
+      }
+
+      case 'USER_RESTORE': {
+        const user = await userRepository.findById(request.targetResourceId);
+        if (!user) throw new Error('Target user no longer exists.');
+        if (user.role === 'ADMIN') throw new Error('Manage staff accounts through Staff & RBAC.');
+        const restoredStatus = user.kycStatus === 'VERIFIED' ? 'VERIFIED' : 'UNVERIFIED';
+        await userRepository.update(request.targetResourceId, {
+          verificationStatus: restoredStatus,
+        });
+        await auditRepository.create({
+          actorId: request.requesterUserId,
+          actorEmail: request.requesterEmail,
+          actorRole: 'ADMIN',
+          action: 'USER_STATUS_UPDATED',
+          objectType: 'USER',
+          objectId: request.targetResourceId,
+          result: 'SUCCESS',
+          metadata: {
+            approvalRequestId: request.id,
+            operatorStaffId,
+            newStatus: restoredStatus,
             reason: request.reason,
           },
         });
@@ -406,6 +459,7 @@ export class ApprovalService {
           result: 'SUCCESS',
           metadata: {
             approvalRequestId: request.id,
+            operatorStaffId,
             newRoles,
           },
         });
@@ -413,8 +467,7 @@ export class ApprovalService {
       }
 
       default:
-        // Generic approved execution
-        break;
+        throw new Error(`Unsupported approval action type: ${request.actionType}`);
     }
   }
 

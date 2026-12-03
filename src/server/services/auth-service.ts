@@ -95,10 +95,12 @@ export class AuthService {
       const { data: result, error } = await supabase.auth.signUp({
         email: data.email.trim().toLowerCase(),
         password: data.password || '',
-        options: { data: {
-          name: data.name.trim(), phone: data.phone.trim(), role: assignedRole,
-          agencyName: data.agencyName?.trim() || '', licenseNumber: data.licenseNumber?.trim() || '',
-        } },
+        options: {
+          data: {
+            name: data.name.trim(), phone: data.phone.trim(), role: assignedRole,
+            agencyName: data.agencyName?.trim() || '', licenseNumber: data.licenseNumber?.trim() || '',
+          }
+        },
       });
       if (error) return { user: null, error: /already registered|already exists/i.test(error.message) ? 'An account with this email already exists.' : error.message };
       if (!result.user) return { user: null, error: 'Could not create your account.' };
@@ -551,8 +553,17 @@ export class AuthService {
   }
 
   async updateUserRole(adminUser: User, targetUserId: string, newRole: UserRole): Promise<User> {
-    if (adminUser.role !== 'ADMIN') {
-      throw new Error('Unauthorized: Only Administrators can modify user roles.');
+    const context = await staffAuthorizationService.getStaffContext(adminUser);
+    if (!context || !context.activeRoles.includes('SUPER_ADMIN')) {
+      throw new Error('Forbidden: Only Super Administrators can modify user account roles.');
+    }
+    if (newRole === 'ADMIN') {
+      throw new Error('Forbidden: Staff accounts must be provisioned through Staff & RBAC management.');
+    }
+    const target = await userRepository.findById(targetUserId);
+    if (!target) throw new Error('User not found');
+    if (target.role === 'ADMIN') {
+      throw new Error('Forbidden: Staff account roles must be managed through Staff & RBAC.');
     }
     const updated = await userRepository.update(targetUserId, { role: newRole });
     if (!updated) throw new Error('User not found');
@@ -565,7 +576,7 @@ export class AuthService {
       objectType: 'USER',
       objectId: targetUserId,
       result: 'SUCCESS',
-      metadata: { newRole },
+      metadata: { previousRole: target.role, newRole },
     });
 
     return updated;

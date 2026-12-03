@@ -109,7 +109,6 @@ export const ROLE_PERMISSIONS: Record<StaffRole, AdminPermission[]> = {
     'admin.staff.update_role',
     'admin.staff.deactivate',
     'verification.assign',
-    'verification.assign',
   ],
 };
 

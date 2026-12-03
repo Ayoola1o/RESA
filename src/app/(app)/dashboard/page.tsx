@@ -24,6 +24,7 @@ import {
 } from '@/types/prophunta';
 import {
   getPropertiesAction,
+  getAdminPropertiesAction,
   getUserPropertiesAction,
   getUserInspectionsAction,
   getUserApplicationsAction,
@@ -58,7 +59,11 @@ export default function DashboardPage() {
       setLoadFailed(false);
       try {
         const [allProps, userProps, inspData, appData, enqData] = await Promise.all([
-          (isListingManager ? [] : getPropertiesAction()),
+          (isListingManager
+            ? []
+            : activeRole === 'ADMIN'
+              ? getAdminPropertiesAction().catch(() => [])
+              : getPropertiesAction()),
           (currentUser && isListingManager ? getUserPropertiesAction() : []),
           (currentUser ? getUserInspectionsAction() : []),
           (currentUser ? getUserApplicationsAction() : []),

@@ -74,11 +74,12 @@ export default function SettingsPage() {
   const handleSaveSecurity = async () => {
     if (!currentPassword || !newPassword) return;
 
-    if (newPassword.length < 6) {
+    const minPasswordLen = role === 'ADMIN' ? 16 : 6;
+    if (newPassword.length < minPasswordLen) {
       toast({
         variant: 'destructive',
         title: 'Password Too Short',
-        description: 'New password must be at least 6 characters.',
+        description: `New password must be at least ${minPasswordLen} characters.`,
       });
       return;
     }
@@ -172,9 +173,12 @@ export default function SettingsPage() {
                       id="email"
                       type="email"
                       value={email}
-                      onChange={(e) => setEmail(e.target.value)}
+                      disabled
                       className="rounded-xl"
                     />
+                    <p className="text-[11px] text-muted-foreground">
+                      Your verified sign-in email cannot be changed here. Contact support for email transfers.
+                    </p>
                   </div>
                 </div>
 

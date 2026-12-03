@@ -104,8 +104,10 @@ export interface StaffAuthContext {
 }
 
 export type ApprovalActionType =
+  | 'PROPERTY_SUSPEND'
   | 'PROPERTY_RESTORE'
   | 'USER_SUSPENSION'
+  | 'USER_RESTORE'
   | 'PRIVILEGED_STAFF_ROLE_CHANGE'
   | 'PLATFORM_SETTINGS_CHANGE'
   | 'EMERGENCY_OVERRIDE';

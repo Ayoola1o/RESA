@@ -79,6 +79,7 @@ import {
   getUsersAction,
   getUserDocumentsAction,
   reviewUserDocumentAction,
+  reviewKycAction,
   updateUserStatusAction,
   suspendPropertyAction,
   restorePropertyAction,
@@ -132,6 +133,7 @@ import { UserManagementView } from '@/components/admin/UserManagementView';
 import { AdminOverviewPanel } from '@/components/admin/AdminOverviewPanel';
 import { VerificationOfficerWorkspace } from '@/components/admin/VerificationOfficerWorkspace';
 import { RoleOperationsOverview } from '@/components/admin/RoleOperationsOverview';
+import { resolveApprovalResourceType } from '@/lib/approval-action-rules';
 
 const ALL_STAFF_ROLES: { role: StaffRole; label: string; desc: string; badgeClass: string }[] = [
   { role: 'SUPER_ADMIN', label: 'Super Admin', desc: 'Full administrative authority', badgeClass: 'bg-red-100 text-red-800 border-red-200' },
@@ -198,6 +200,7 @@ function AdminPortalContent() {
   const [isUserInspectOpen, setIsUserInspectOpen] = useState(false);
   const [inspectedUserDocuments, setInspectedUserDocuments] = useState<UserDocument[]>([]);
   const [loadingUserDocuments, setLoadingUserDocuments] = useState(false);
+  const [kycReviewNotes, setKycReviewNotes] = useState('');
 
   const isSuperAdmin = staffContext?.activeRoles.includes('SUPER_ADMIN') ?? false;
   const isPropertyModerator = staffContext?.activeRoles.length === 1 && staffContext.activeRoles[0] === 'PROPERTY_MODERATOR';
@@ -352,6 +355,33 @@ function AdminPortalContent() {
     return res.success;
   };
 
+  const handleReviewPropertyDocument = async (
+    propertyId: string,
+    documentId: string,
+    status: DocumentStatus,
+    reviewNotes?: string
+  ) => {
+    setSubmittingAction(true);
+    const res = await reviewPropertyDocumentAction(propertyId, documentId, status, reviewNotes);
+    setSubmittingAction(false);
+    if (res.success) {
+      toast({
+        title: 'Title Document Audited',
+        description: `Document marked ${status.toLowerCase().replace(/_/g, ' ')}.`,
+      });
+      if (inspectDocsProperty && inspectDocsProperty.id === propertyId && res.document) {
+        setInspectDocsProperty({
+          ...inspectDocsProperty,
+          documents: (inspectDocsProperty.documents || []).map((d) => (d.id === documentId ? res.document! : d)),
+        });
+      }
+      loadData();
+    } else {
+      toast({ variant: 'destructive', title: 'Document Audit Failed', description: res.error || 'Could not review document.' });
+    }
+    return res.success;
+  };
+
   // --- FOUR-EYES APPROVAL ACTIONS ---
   const handleApproveDualCustody = async (requestId: string) => {
     setSubmittingAction(true);
@@ -398,7 +428,7 @@ function AdminPortalContent() {
     setSubmittingAction(true);
     const res = await executeEmergencyOverrideAction({
       actionType,
-      targetResourceType: 'PROPERTY',
+      targetResourceType: resolveApprovalResourceType(actionType),
       targetResourceId: resourceId,
       proposedPayload: {},
       incidentReference: incidentRef,
@@ -640,7 +670,10 @@ function AdminPortalContent() {
     document: UserDocument,
     status: Extract<UserDocumentStatus, 'UNDER_REVIEW' | 'VERIFIED' | 'REJECTED'>
   ) => {
-    const result = await reviewUserDocumentAction(document.id, status);
+    const notes = status === 'REJECTED'
+      ? (kycReviewNotes.trim() || 'Verification document did not meet identity review requirements.')
+      : kycReviewNotes.trim() || undefined;
+    const result = await reviewUserDocumentAction(document.id, status, notes);
     if (!result.success) {
       toast({ variant: 'destructive', title: 'Review failed', description: result.error || 'Could not update document.' });
       return;
@@ -650,6 +683,29 @@ function AdminPortalContent() {
       if (refreshed.success) setInspectedUserDocuments(refreshed.documents || []);
     }
     toast({ title: 'Verification document reviewed', description: `${document.fileName} marked ${status.toLowerCase().replace('_', ' ')}.` });
+  };
+
+  const handleReviewUserKyc = async (
+    targetUser: User,
+    outcome: 'VERIFIED' | 'REJECTED' | 'CHANGES_REQUIRED'
+  ) => {
+    const notes = outcome !== 'VERIFIED'
+      ? (kycReviewNotes.trim() || 'Identity submission requires correction before verification can be approved.')
+      : kycReviewNotes.trim() || 'Identity verification approved by administrator.';
+    setSubmittingAction(true);
+    const result = await reviewKycAction(targetUser.id, outcome, notes);
+    setSubmittingAction(false);
+    if (!result.success) {
+      toast({ variant: 'destructive', title: 'KYC review failed', description: result.error || 'Could not update KYC status.' });
+      return;
+    }
+    if (result.user) setInspectedUser(result.user);
+    setKycReviewNotes('');
+    toast({
+      title: outcome === 'VERIFIED' ? 'Account KYC Verified' : outcome === 'REJECTED' ? 'Account KYC Rejected' : 'KYC Changes Requested',
+      description: `${targetUser.name} is now marked ${outcome.toLowerCase().replace('_', ' ')}.`,
+    });
+    loadData();
   };
 
   // --- PROPERTY MODERATION ACTIONS ---
@@ -787,6 +843,7 @@ function AdminPortalContent() {
             onApproveProperty={handleApproveProperty}
             onRejectProperty={handleRejectProperty}
             onRequestChangesProperty={handleRequestChangesProperty}
+            onReviewPropertyDocument={handleReviewPropertyDocument}
             onApproveDualCustody={handleApproveDualCustody}
             onRejectDualCustody={handleRejectDualCustody}
             onCancelDualCustody={handleCancelDualCustody}
@@ -809,6 +866,7 @@ function AdminPortalContent() {
             onApproveProperty={handleApproveProperty}
             onRejectProperty={handleRejectProperty}
             onRequestChangesProperty={handleRequestChangesProperty}
+            onReviewPropertyDocument={handleReviewPropertyDocument}
             onApproveDualCustody={handleApproveDualCustody}
             onRejectDualCustody={handleRejectDualCustody}
             onCancelDualCustody={handleCancelDualCustody}
@@ -1063,6 +1121,58 @@ function AdminPortalContent() {
                     </div>
                   )}
 
+                  {inspectedUser.role !== 'ADMIN' && (can('verification.approve') || can('verification.reject')) && (
+                    <div className="space-y-2 border-t border-slate-100 pt-3">
+                      <div className="flex items-center justify-between">
+                        <p className="font-bold text-slate-800">Account KYC Approval</p>
+                        <Badge variant="outline" className="text-[10px]">
+                          KYC: {inspectedUser.kycStatus || 'NOT_SUBMITTED'}
+                        </Badge>
+                      </div>
+                      <Textarea
+                        value={kycReviewNotes}
+                        onChange={(e) => setKycReviewNotes(e.target.value)}
+                        placeholder="Optional approval note, or required reason for rejecting / requesting changes..."
+                        className="rounded-xl text-xs min-h-[64px]"
+                      />
+                      <div className="flex flex-wrap gap-2">
+                        {can('verification.approve') && inspectedUser.kycStatus !== 'VERIFIED' && (
+                          <Button
+                            size="sm"
+                            disabled={submittingAction}
+                            onClick={() => void handleReviewUserKyc(inspectedUser, 'VERIFIED')}
+                            className="h-8 text-xs font-bold rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white flex-1"
+                          >
+                            <Check className="h-3.5 w-3.5 mr-1" />
+                            Approve KYC
+                          </Button>
+                        )}
+                        {can('verification.reject') && (
+                          <>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={submittingAction}
+                              onClick={() => void handleReviewUserKyc(inspectedUser, 'CHANGES_REQUIRED')}
+                              className="h-8 text-xs font-semibold rounded-xl border-amber-300 text-amber-800 hover:bg-amber-50 flex-1"
+                            >
+                              Request Changes
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="destructive"
+                              disabled={submittingAction}
+                              onClick={() => void handleReviewUserKyc(inspectedUser, 'REJECTED')}
+                              className="h-8 text-xs font-semibold rounded-xl flex-1"
+                            >
+                              Reject KYC
+                            </Button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
                   {inspectedUser.role !== 'ADMIN' && can('users.suspend') && (
                     <div className="pt-2">
                       <Button
@@ -1139,15 +1249,47 @@ function AdminPortalContent() {
                       </div>
                     </div>
 
-                    <a
-                      href={`/api/documents/${doc.id}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline shrink-0"
-                    >
-                      <Eye className="h-3.5 w-3.5" />
-                      View Document
-                    </a>
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      <a
+                        href={`/api/documents/${doc.id}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline shrink-0"
+                      >
+                        <Eye className="h-3.5 w-3.5" />
+                        View
+                      </a>
+                      {can('documents.review') && inspectDocsProperty && doc.status !== 'APPROVED' && (
+                        <>
+                          <Button
+                            size="sm"
+                            disabled={submittingAction}
+                            onClick={() => void handleReviewPropertyDocument(inspectDocsProperty.id, doc.id, 'APPROVED')}
+                            className="h-7 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-semibold px-2.5"
+                          >
+                            Approve
+                          </Button>
+                          {doc.status !== 'REJECTED' && (
+                            <Button
+                              size="sm"
+                              variant="destructive"
+                              disabled={submittingAction}
+                              onClick={() =>
+                                void handleReviewPropertyDocument(
+                                  inspectDocsProperty.id,
+                                  doc.id,
+                                  'REJECTED',
+                                  'Title document did not satisfy compliance verification requirements.'
+                                )
+                              }
+                              className="h-7 rounded-lg text-[10px] font-semibold px-2.5"
+                            >
+                              Reject
+                            </Button>
+                          )}
+                        </>
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>

@@ -66,6 +66,7 @@ import {
   suspendPropertyAction,
   restorePropertyAction,
   updateUserStatusAction,
+  reviewKycAction,
 } from '@/server/actions/prophunta-actions';
 import { useToast } from '@/hooks/use-toast';
 
@@ -286,14 +287,34 @@ export default function AdminDashboard({
     }
   };
 
-  const handleToggleUserVerification = async (userId: string, currentStatus: UserVerificationStatus) => {
-    const nextStatus: UserVerificationStatus = currentStatus === 'VERIFIED' ? 'UNVERIFIED' : 'VERIFIED';
-    const res = await updateUserStatusAction(userId, nextStatus);
+  const handleToggleUserStatus = async (user: User) => {
+    const nextStatus: UserVerificationStatus =
+      user.verificationStatus === 'SUSPENDED'
+        ? (user.kycStatus === 'VERIFIED' ? 'VERIFIED' : 'UNVERIFIED')
+        : 'SUSPENDED';
+    const res = await updateUserStatusAction(user.id, nextStatus);
     if (res.success) {
-      toast({ title: 'User Status Updated', description: `User identity status changed to ${nextStatus}.` });
+      toast({
+        title: nextStatus === 'SUSPENDED' ? 'User Suspended' : 'User Reactivated',
+        description: `Account status changed to ${nextStatus}.`,
+      });
       setUsers((prev) =>
-        prev.map((u) => (u.id === userId ? { ...u, verificationStatus: nextStatus } : u))
+        prev.map((u) => (u.id === user.id ? { ...u, verificationStatus: nextStatus } : u))
       );
+    } else {
+      toast({ variant: 'destructive', title: 'Action Failed', description: res.error || 'Could not update user status.' });
+    }
+  };
+
+  const handleApproveUserKyc = async (user: User) => {
+    const res = await reviewKycAction(user.id, 'VERIFIED', 'Verified from admin dashboard.');
+    if (res.success) {
+      toast({ title: 'KYC Approved', description: `${user.name} is now verified.` });
+      setUsers((prev) =>
+        prev.map((u) => (u.id === user.id ? { ...u, verificationStatus: 'VERIFIED', kycStatus: 'VERIFIED' } : u))
+      );
+    } else {
+      toast({ variant: 'destructive', title: 'KYC Approval Failed', description: res.error || 'Could not verify account.' });
     }
   };
 
@@ -684,14 +705,26 @@ export default function AdminDashboard({
                   >
                     {u.verificationStatus}
                   </Badge>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    className="h-7 text-xs px-2"
-                    onClick={() => handleToggleUserVerification(u.id, u.verificationStatus)}
-                  >
-                    Toggle
-                  </Button>
+                  {u.role !== 'ADMIN' && u.kycStatus === 'PENDING' && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-7 text-xs px-2 border-emerald-300 text-emerald-700 hover:bg-emerald-50"
+                      onClick={() => void handleApproveUserKyc(u)}
+                    >
+                      Verify KYC
+                    </Button>
+                  )}
+                  {u.role !== 'ADMIN' && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-7 text-xs px-2"
+                      onClick={() => void handleToggleUserStatus(u)}
+                    >
+                      {u.verificationStatus === 'SUSPENDED' ? 'Reactivate' : 'Suspend'}
+                    </Button>
+                  )}
                 </div>
               </div>
             ))}

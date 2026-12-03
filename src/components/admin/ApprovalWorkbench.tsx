@@ -56,8 +56,10 @@ import {
   ApprovalRequest,
   ApprovalActionType,
   AdminPermission,
+  DocumentStatus,
 } from '@/types/prophunta';
 import { formatCurrency } from '@/lib/utils';
+import { matchesApprovalFilter } from '@/lib/approval-action-rules';
 
 const VERIFICATION_STATUS_OPTIONS: { value: VerificationSubStatus; label: string }[] = [
   { value: 'PASSED', label: 'Passed' },
@@ -82,6 +84,7 @@ interface ApprovalWorkbenchProps {
   onApproveProperty: (property: Property, notes: string, checklist: Record<string, VerificationSubStatus>) => Promise<boolean>;
   onRejectProperty: (property: Property, notes: string, checklist: Record<string, VerificationSubStatus>) => Promise<boolean>;
   onRequestChangesProperty: (property: Property, notes: string, checklist: Record<string, VerificationSubStatus>) => Promise<boolean>;
+  onReviewPropertyDocument?: (propertyId: string, documentId: string, status: DocumentStatus, notes?: string) => Promise<boolean>;
   onApproveDualCustody: (requestId: string) => Promise<void>;
   onRejectDualCustody: (requestId: string, reason: string) => Promise<void>;
   onCancelDualCustody: (requestId: string) => Promise<void>;
@@ -103,6 +106,7 @@ export function ApprovalWorkbench({
   onApproveProperty,
   onRejectProperty,
   onRequestChangesProperty,
+  onReviewPropertyDocument,
   onApproveDualCustody,
   onRejectDualCustody,
   onCancelDualCustody,
@@ -167,6 +171,13 @@ export function ApprovalWorkbench({
     }
   }, [reviewProperty, onReviewOpened]);
 
+  useEffect(() => {
+    if (selectedProperty) {
+      const fresh = properties.find((p) => p.id === selectedProperty.id);
+      if (fresh) setSelectedProperty(fresh);
+    }
+  }, [properties, selectedProperty?.id]);
+
   const getChecklistPayload = () => ({
     ownerIdentityStatus: ownerIdStatus,
     locationStatus: locStatus,
@@ -226,7 +237,7 @@ export function ApprovalWorkbench({
   // Filtered approval requests
   const filteredApprovals = useMemo(() => {
     return approvalRequests.filter((a) => {
-      if (approvalFilter !== 'ALL' && a.status !== approvalFilter) return false;
+      if (!matchesApprovalFilter(a.status, approvalFilter)) return false;
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
         const matchesAction = a.actionType.toLowerCase().includes(q);
@@ -501,7 +512,7 @@ export function ApprovalWorkbench({
                         </Badge>
                         <Badge
                           className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                            req.status === 'APPROVED'
+                            req.status === 'APPROVED' || req.status === 'EXECUTED'
                               ? 'bg-emerald-100 text-emerald-800'
                               : req.status === 'PENDING'
                               ? 'bg-amber-100 text-amber-800'
@@ -812,20 +823,53 @@ export function ApprovalWorkbench({
                           </Badge>
                         </div>
                         <p className="text-[10px] text-slate-400 mt-0.5">
-                          Uploaded on {new Date(doc.uploadedAt).toLocaleDateString()}
+                          Uploaded on {new Date(doc.uploadedAt).toLocaleDateString()} • Status:{' '}
+                          <span className="font-semibold text-slate-700">{doc.status}</span>
                         </p>
                       </div>
                     </div>
 
-                    <a
-                      href={`/api/documents/${doc.id}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline shrink-0"
-                    >
-                      <Eye className="h-3.5 w-3.5" />
-                      View Document
-                    </a>
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      <a
+                        href={`/api/documents/${doc.id}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline shrink-0"
+                      >
+                        <Eye className="h-3.5 w-3.5" />
+                        View
+                      </a>
+                      {can('documents.review') && onReviewPropertyDocument && selectedProperty && doc.status !== 'APPROVED' && (
+                        <>
+                          <Button
+                            size="sm"
+                            disabled={submittingAction}
+                            onClick={() => void onReviewPropertyDocument(selectedProperty.id, doc.id, 'APPROVED')}
+                            className="h-7 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-semibold px-2.5"
+                          >
+                            Approve
+                          </Button>
+                          {doc.status !== 'REJECTED' && (
+                            <Button
+                              size="sm"
+                              variant="destructive"
+                              disabled={submittingAction}
+                              onClick={() =>
+                                void onReviewPropertyDocument(
+                                  selectedProperty.id,
+                                  doc.id,
+                                  'REJECTED',
+                                  inspectorNotes.trim() || 'Document did not satisfy title verification requirements.'
+                                )
+                              }
+                              className="h-7 rounded-lg text-[10px] font-semibold px-2.5"
+                            >
+                              Reject
+                            </Button>
+                          )}
+                        </>
+                      )}
+                    </div>
                   </div>
                 ))
               )}
@@ -962,7 +1006,7 @@ export function ApprovalWorkbench({
                 <SelectContent>
                   <SelectItem value="PROPERTY_SUSPEND">PROPERTY_SUSPEND (Take Down Listing)</SelectItem>
                   <SelectItem value="PROPERTY_RESTORE">PROPERTY_RESTORE (Restore Active Listing)</SelectItem>
-                  <SelectItem value="USER_SUSPEND">USER_SUSPEND (Freeze Platform Account)</SelectItem>
+                  <SelectItem value="USER_SUSPENSION">USER_SUSPENSION (Freeze Platform Account)</SelectItem>
                   <SelectItem value="USER_RESTORE">USER_RESTORE (Reactivate Platform Account)</SelectItem>
                 </SelectContent>
               </Select>
