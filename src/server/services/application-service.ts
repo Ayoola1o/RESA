@@ -4,6 +4,7 @@ import { applicationRepository } from '../repositories/application-repository';
 import { propertyRepository } from '../repositories/property-repository';
 import { auditRepository } from '../repositories/audit-repository';
 import { notificationService } from './notification-service';
+import { getApplicationTypeLabel, getListingTypeMeta } from '@/lib/property-listing-config';
 
 export class ApplicationService {
   private attachAliases(app: Application): Application {
@@ -21,34 +22,42 @@ export class ApplicationService {
   }
 
   /**
-   * Calculates a transparent, granular fee breakdown for rentals or property acquisitions.
+   * Calculates a transparent, granular fee breakdown across all listing types
+   * (RENT, SALE, LEASE, SHORTLET, JOINT_VENTURE).
    * Adheres strictly to the requirement that no simulated escrow or false payment protection is claimed.
    */
   calculateFeeBreakdown(property: Property, offerAmount?: number): FeeBreakdown {
     const basePrice = offerAmount !== undefined && offerAmount > 0 ? offerAmount : property.price;
-    const isRental = property.listingType === 'RENT';
+    const listingMeta = getListingTypeMeta(property.listingType);
+    const isShortlet = property.listingType === 'SHORTLET';
+    const isTenancy = listingMeta.isTenancyLike;
 
-    // In Nigeria:
-    // Tenancy Agreement & Legal Fee: typically 10% for rentals, 5-10% for sales
+    // Agreement / Documentation Fee
     const agreementFee =
       property.agreementFee !== undefined
         ? property.agreementFee
-        : Math.round(basePrice * (isRental ? 0.1 : 0.05));
+        : isShortlet
+        ? 0
+        : Math.round(basePrice * (isTenancy ? 0.1 : 0.05));
 
-    // Caution Deposit (Refundable security deposit for damages/utilities): 10% for rentals, 0 for sales
-    const cautionFee = isRental
+    // Caution Deposit (only for tenancy/lease/shortlet; 0 for outright sales & JV)
+    const cautionFee = listingMeta.hasCautionDeposit
       ? property.cautionFee !== undefined
         ? property.cautionFee
         : Math.round(basePrice * 0.1)
       : 0;
 
-    // Estate Service Charge / Facility dues / diesel levy
+    // Estate / Facility Service Charge
     const serviceCharge = property.serviceCharge || 0;
 
-    // Agency Fee: Typically 10% for rentals, 5% for sales
-    const agencyFee = isRental ? Math.round(basePrice * 0.1) : Math.round(basePrice * 0.05);
+    // Agency Fee: 0 for Shortlet unless specified, 10% for tenancy/lease, 5% for sales/JV
+    const agencyFee = isShortlet
+      ? 0
+      : isTenancy
+      ? Math.round(basePrice * 0.1)
+      : Math.round(basePrice * 0.05);
 
-    // Other statutory / stamp duty charges
+    // Other statutory / stamp duty / survey charges
     const otherCharges = property.otherCharges || 0;
 
     const totalInitialOutlay =
@@ -157,10 +166,11 @@ export class ApplicationService {
     const notifyRecipients = new Set<string>([property.ownerId]);
     if (property.authorizedAgentId) notifyRecipients.add(property.authorizedAgentId);
 
+    const typeLabel = getApplicationTypeLabel(data.type);
     for (const recId of notifyRecipients) {
       await notificationService.createNotification(recId, {
-        title: data.type === 'RENTAL' ? 'New Rental Application' : 'New Formal Purchase Offer',
-        message: `${applicantName} submitted a ${data.type === 'RENTAL' ? 'rental application' : 'formal offer'} for "${property.title}" (Total initial outlay: ₦${feeBreakdown.totalInitialOutlay.toLocaleString()}).`,
+        title: `New ${typeLabel}`,
+        message: `${applicantName} submitted a ${typeLabel.toLowerCase()} for "${property.title}" (Total initial outlay: ₦${feeBreakdown.totalInitialOutlay.toLocaleString()}).`,
         type: 'APPLICATION',
         link: '/applications',
       });

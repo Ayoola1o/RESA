@@ -1,5 +1,6 @@
 'use client';
 
+import { getApplicationTypeLabel, formatPropertySpecsSummary } from '@/lib/property-listing-config';
 import OwnerMandates from './OwnerMandates';
 
 import { useState, useEffect } from 'react';
@@ -400,7 +401,7 @@ export default function OwnerDashboard({
                     <div className="flex items-center gap-2">
                       <p className="font-bold text-slate-900">{app.propertyTitle}</p>
                       <Badge variant="outline" className="text-[10px]">
-                        {app.type === 'RENTAL' ? 'Rental App' : 'Offer'}
+                        {getApplicationTypeLabel(app.type)}
                       </Badge>
                     </div>
                     <div className="flex flex-wrap items-center gap-3 text-slate-600 mt-1">
@@ -548,7 +549,7 @@ export default function OwnerDashboard({
                           <span>&bull;</span>
                           <span className="font-semibold text-slate-900">{formatNaira(prop.price)}</span>
                           <span>&bull;</span>
-                          <span>{prop.bedrooms} Bed &bull; {prop.bathrooms} Bath</span>
+                          <span>{formatPropertySpecsSummary(prop)}</span>
                         </div>
 
                         {/* Granular Verification Summary Indicator */}

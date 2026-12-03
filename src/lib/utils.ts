@@ -28,10 +28,14 @@ export function getStatusVariant(status: 'Submitted' | 'Under Review' | 'Approve
 export function formatCurrency(amount: number, status?: string, priceUnit?: string): string {
   const formatted = `₦ ${amount.toLocaleString()}`;
   if (priceUnit) {
+    if (priceUnit === 'total') return formatted;
     return `${formatted}${priceUnit}`;
   }
-  if (status === 'For Rent' || status === 'Rented') {
+  if (status === 'For Rent' || status === 'Rented' || status === 'For Lease') {
     return `${formatted}/year`;
+  }
+  if (status === 'Short-Let') {
+    return `${formatted}/night`;
   }
   return formatted;
 }

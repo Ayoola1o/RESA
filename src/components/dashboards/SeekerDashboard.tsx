@@ -1,5 +1,6 @@
 'use client';
 
+import { getApplicationTypeLabel, formatPropertySpecsSummary } from '@/lib/property-listing-config';
 import { getSavedPropertyIdsAction, toggleSavedPropertyAction } from '@/server/actions/prophunta-actions';
 
 import { useState, useEffect } from 'react';
@@ -355,7 +356,7 @@ export default function SeekerDashboard({
                       </CardTitle>
                     </div>
                     <Badge variant="secondary" className="text-[10px]">
-                      {app.type === 'RENTAL' ? 'Rental App' : 'Purchase Offer'}
+                      {getApplicationTypeLabel(app.type)}
                     </Badge>
                   </div>
                 </CardHeader>

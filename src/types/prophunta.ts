@@ -130,6 +130,8 @@ export interface OwnerAgentRelationship {
   updatedAt: string;
 }
 
+export type ListingCategory = 'RESIDENTIAL' | 'COMMERCIAL' | 'INDUSTRIAL' | 'LAND';
+
 export type PropertyType =
   | 'Apartment'
   | 'House'
@@ -147,9 +149,12 @@ export type PropertyType =
   | 'Fully Detached Duplex'
   | 'Terrace'
   | 'Maisonette'
-  | 'Mini Flat';
+  | 'Mini Flat'
+  | 'Event Center'
+  | 'Bungalow';
 
-export type ListingType = 'RENT' | 'SALE' | 'LEASE';
+export type ListingType = 'RENT' | 'SALE' | 'LEASE' | 'SHORTLET' | 'JOINT_VENTURE';
+
 
 export type ListingStatus =
   | 'DRAFT'
@@ -251,6 +256,7 @@ export interface Property {
   isDirectListing?: boolean; // True if listed directly by titleholder or directly by agent for their own asset
   isDemo?: boolean;
   title: string;
+  listingCategory?: ListingCategory;
   propertyType: PropertyType;
   listingType: ListingType;
   description: string;
@@ -266,7 +272,7 @@ export interface Property {
   cadastralNumber?: string;
 
   price: number;
-  priceUnit?: string; // e.g. '/year', '/month', 'total'
+  priceUnit?: string; // e.g. '/year', '/month', '/night', '/sqm', '/plot', 'total'
   agreementFee?: number;
   cautionFee?: number;
   serviceCharge?: number;
@@ -276,6 +282,21 @@ export interface Property {
   bathrooms: number;
   sqft?: number;
   features: string[];
+
+  // Category & listing-type specific attributes
+  furnishingStatus?: 'Furnished' | 'Semi-Furnished' | 'Unfurnished' | 'Shell & Core';
+  parkingSpaces?: number;
+  floorLevel?: string;
+  plotCount?: number;
+  topography?: 'Dry Land' | 'Firm / Well-Drained' | 'Sand-Filled' | 'Waterfront' | 'Sloping';
+  fencingStatus?: 'Fenced & Gated' | 'Perimeter Fenced' | 'Beaconed Only' | 'Unfenced' | 'Serviced Estate Plot';
+  loadingBays?: number;
+  ceilingHeightMeters?: number;
+  powerCapacityKva?: number;
+  maxGuests?: number;
+  minStayNights?: number;
+  leaseTermYears?: number;
+  jvSharingRatio?: string;
 
   availabilityStatus: AvailabilityStatus;
   intendedUse?: 'Residential' | 'Commercial' | 'Mixed';
@@ -426,7 +447,12 @@ export interface FeeBreakdown {
   escrowNotice: string;
 }
 
-export type ApplicationType = 'RENTAL' | 'SALE_OFFER';
+export type ApplicationType =
+  | 'RENTAL'
+  | 'SALE_OFFER'
+  | 'LEASE_PROPOSAL'
+  | 'SHORTLET_BOOKING'
+  | 'JV_PROPOSAL';
 export type ApplicationStatus =
   | 'SUBMITTED'
   | 'UNDER_REVIEW'

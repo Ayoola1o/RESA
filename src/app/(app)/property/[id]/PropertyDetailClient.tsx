@@ -32,6 +32,11 @@ import {
   Video,
   Images,
   Sparkles,
+  LandPlot,
+  Car,
+  Users,
+  Layers,
+  Maximize2,
 } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
@@ -65,6 +70,13 @@ import { Textarea } from '@/components/ui/textarea';
 import { Separator } from '@/components/ui/separator';
 import { Property, ReportReason, VerificationSubStatus, User } from '@/types/prophunta';
 import { formatCurrency } from '@/lib/utils';
+import {
+  getCategoryMeta,
+  getListingTypeMeta,
+  getPricingLabels,
+  getPropertyCategory,
+  getPropertySpecItems,
+} from '@/lib/property-listing-config';
 import GooglePropertyMap, { getValidCoordinates } from '@/components/maps/GooglePropertyMap';
 import { useUserRole } from '@/context/UserRoleContext';
 import { useToast } from '@/hooks/use-toast';
@@ -121,10 +133,17 @@ export default function PropertyDetailClient({ initialProperty, authorizedParty 
   const [reportedLat, setReportedLat] = useState('');
   const [reportedLng, setReportedLng] = useState('');
 
+  // Listing Type & Category Metadata
+  const listingMeta = getListingTypeMeta(property.listingType);
+  const category = getPropertyCategory(property);
+  const categoryMeta = getCategoryMeta(category);
+  const pricingLabels = getPricingLabels(property.listingType, category);
+  const specItems = getPropertySpecItems(property);
+
   // Cost breakdown calculations
   const basePrice = property.price;
   const agreementFee = property.agreementFee || 0;
-  const cautionFee = property.cautionFee || 0;
+  const cautionFee = pricingLabels.showCautionFee ? (property.cautionFee || 0) : 0;
   const serviceCharge = property.serviceCharge || 0;
   const otherCharges = property.otherCharges || 0;
   const totalOutlay = basePrice + agreementFee + cautionFee + serviceCharge + otherCharges;
@@ -163,25 +182,25 @@ export default function PropertyDetailClient({ initialProperty, authorizedParty 
     e.preventDefault();
     setIsSubmitting(true);
 
-    const isRental = property.listingType === 'RENT';
+    const isTenancy = listingMeta.isTenancyLike;
     const res = await submitApplicationAction({
       propertyId: property.id,
-      type: isRental ? 'RENTAL' : 'SALE_OFFER',
+      type: listingMeta.applicationType,
       name: applicantName.trim() || currentUser?.name || 'Verified Seeker',
       contact: applicantContact.trim() || currentUser?.phone || currentUser?.email || 'N/A',
-      occupation: isRental ? occupation : undefined,
-      moveInDate: isRental ? moveInDate : undefined,
-      occupants: isRental ? Number(occupants) : undefined,
-      offerAmount: !isRental && offerAmount ? Number(offerAmount) : undefined,
-      offer: !isRental && offerAmount ? Number(offerAmount) : undefined,
-      financingStatus: !isRental ? financingStatus : undefined,
-      message: applicationMessage || (isRental ? 'Rental Application' : 'Formal Purchase Offer'),
+      occupation: isTenancy ? occupation : undefined,
+      moveInDate: isTenancy ? moveInDate : undefined,
+      occupants: isTenancy ? Number(occupants) : undefined,
+      offerAmount: !isTenancy && offerAmount ? Number(offerAmount) : undefined,
+      offer: !isTenancy && offerAmount ? Number(offerAmount) : undefined,
+      financingStatus: !isTenancy ? financingStatus : undefined,
+      message: applicationMessage || listingMeta.applicationDialogTitle,
     });
     setIsSubmitting(false);
 
     if (res.success) {
       toast({
-        title: isRental ? 'Rental Application Submitted' : 'Offer Submitted',
+        title: `${listingMeta.applicationDialogTitle} Submitted`,
         description: 'Your submission has been recorded and the owner/agent has been notified.',
       });
       setIsOfferDialogOpen(false);
@@ -511,7 +530,7 @@ export default function PropertyDetailClient({ initialProperty, authorizedParty 
                     : 'Draft'}
                 </Badge>
                 <Badge variant="secondary" className="text-xs font-bold bg-white/95 text-slate-800 shadow-xs backdrop-blur-md">
-                  {property.listingType === 'RENT' ? 'For Rent' : 'For Sale'}
+                  {listingMeta.badgeLabel}
                 </Badge>
                 {property.intendedUse && (
                   <Badge variant="secondary" className="text-xs font-bold bg-white/95 text-slate-800 shadow-xs backdrop-blur-md">
@@ -589,10 +608,10 @@ export default function PropertyDetailClient({ initialProperty, authorizedParty 
               </div>
               <div className="text-left sm:text-right shrink-0">
                 <div className="text-2xl sm:text-3xl font-black text-slate-900 tabular-nums">
-                  {formatCurrency(property.price, property.listingType === 'RENT' ? 'For Rent' : 'For Sale', property.priceUnit)}
+                  {formatCurrency(property.price, listingMeta.badgeLabel, property.priceUnit)}
                 </div>
                 <p className="text-xs font-semibold text-slate-400">
-                  {property.listingType === 'RENT' ? 'Annual Rent' : 'Purchase Price'}
+                  {listingMeta.priceHeading}
                 </p>
               </div>
             </div>
@@ -602,8 +621,8 @@ export default function PropertyDetailClient({ initialProperty, authorizedParty 
               <div className="flex items-center gap-2.5 p-3 rounded-xl bg-white border border-slate-200/80 shadow-2xs min-w-0">
                 <BedDouble className="h-5 w-5 text-emerald-700 shrink-0" />
                 <div className="min-w-0">
-                  <div className="text-xs font-bold text-slate-900 truncate tabular-nums">{property.bedrooms} Beds</div>
-                  <div className="text-[10px] text-slate-400 truncate">Bedrooms</div>
+                  <div className="text-xs font-bold text-slate-900 truncate tabular-nums">{specItems[0]?.label ?? '—'}</div>
+                  <div className="text-[10px] text-slate-400 truncate">{specItems[0]?.sublabel ?? 'Type'}</div>
                 </div>
               </div>
               <div className="flex items-center gap-2.5 p-3 rounded-xl bg-white border border-slate-200/80 shadow-2xs min-w-0">
@@ -679,7 +698,7 @@ export default function PropertyDetailClient({ initialProperty, authorizedParty 
             <CardContent className="space-y-3">
               <div className="space-y-2 text-sm divide-y divide-slate-100">
                 <div className="flex justify-between pt-1">
-                  <span className="text-slate-600 font-medium">Base Price ({property.listingType === 'RENT' ? 'Annual Rent' : 'Purchase'})</span>
+                  <span className="text-slate-600 font-medium">{pricingLabels.basePriceLabel}</span>
                   <span className="font-bold text-slate-900 tabular-nums">₦{basePrice.toLocaleString()}</span>
                 </div>
                 {agreementFee > 0 && (
@@ -804,24 +823,26 @@ export default function PropertyDetailClient({ initialProperty, authorizedParty 
               {/* Price Header */}
               <div className="border-b border-slate-100 pb-4">
                 <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                  {property.listingType === 'RENT' ? 'Annual Rent' : 'Purchase Price'}
+                  {listingMeta.priceHeading}
                 </span>
                 <div className="text-3xl font-black text-slate-900 tracking-tight mt-1 tabular-nums">
                   ₦{property.price.toLocaleString()}
-                  {property.listingType === 'RENT' && (
-                    <span className="text-sm font-semibold text-slate-400 ml-1">/ year</span>
+                  {property.priceUnit && property.priceUnit !== 'total' && (
+                    <span className="text-sm font-semibold text-slate-400 ml-1">{property.priceUnit}</span>
                   )}
                 </div>
               </div>
 
               {/* Itemized Initial Package Breakdown */}
               <div className="space-y-2 text-xs">
+                {cautionFee > 0 && (
                 <div className="flex justify-between text-slate-600">
                   <span>Refundable Caution Deposit</span>
                   <span className="font-semibold text-slate-900 tabular-nums">
-                    ₦{(cautionFee || Math.round(property.price * 0.1)).toLocaleString()}
+                    ₦{cautionFee.toLocaleString()}
                   </span>
                 </div>
+                )}
                 <div className="flex justify-between text-slate-600">
                   <span>Facility Service Charge</span>
                   <span className="font-semibold text-slate-900 tabular-nums">
@@ -862,7 +883,7 @@ export default function PropertyDetailClient({ initialProperty, authorizedParty 
                   className="w-full h-11 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-semibold text-xs sm:text-sm shadow-xs transition-all"
                 >
                   <Banknote className="h-4 w-4 mr-2" />
-                  {property.listingType === 'RENT' ? 'Apply for Lease' : 'Submit Purchase Offer'}
+                  {listingMeta.applicationCtaLabel}
                 </Button>
 
                 {/* Send Enquiry CTA */}
@@ -1029,10 +1050,10 @@ export default function PropertyDetailClient({ initialProperty, authorizedParty 
         <div className="flex items-center justify-between gap-2 max-w-lg mx-auto">
           <div className="min-w-0 pr-1">
             <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider leading-none">
-              {property.listingType === 'RENT' ? 'Rent' : 'Price'}
+              {listingMeta.badgeLabel}
             </span>
             <div className="text-sm sm:text-base font-black text-slate-900 truncate mt-0.5">
-              {formatCurrency(property.price, property.listingType === 'RENT' ? 'For Rent' : 'For Sale', property.priceUnit)}
+              {formatCurrency(property.price, listingMeta.badgeLabel, property.priceUnit)}
             </div>
           </div>
 
@@ -1166,7 +1187,7 @@ export default function PropertyDetailClient({ initialProperty, authorizedParty 
         <DialogContent className="w-[calc(100vw-2rem)] sm:max-w-[480px] max-h-[88dvh] overflow-y-auto rounded-2xl p-4 sm:p-6">
           <DialogHeader>
             <DialogTitle className="text-lg font-bold">
-              {property.listingType === 'RENT' ? 'Rental Expression of Interest' : 'Submit Purchase Offer'}
+              {listingMeta.applicationDialogTitle}
             </DialogTitle>
             <DialogDescription className="text-xs text-slate-500">
               Formal submission to the property owner and authorized agent
@@ -1200,10 +1221,10 @@ export default function PropertyDetailClient({ initialProperty, authorizedParty 
               </div>
             </div>
 
-            {property.listingType === 'RENT' ? (
+            {listingMeta.isTenancyLike ? (
               <>
                 <div className="space-y-1.5">
-                  <Label htmlFor="occupation" className="text-xs font-bold">Occupation / Employer</Label>
+                  <Label htmlFor="occupation" className="text-xs font-bold">{property.listingType === 'SHORTLET' ? 'Purpose of Stay' : 'Occupation / Company'}</Label>
                   <Input
                     id="occupation"
                     placeholder="e.g. Senior Partner, Advisory firm"
@@ -1215,7 +1236,7 @@ export default function PropertyDetailClient({ initialProperty, authorizedParty 
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1.5">
-                    <Label htmlFor="moveInDate" className="text-xs font-bold">Desired Move-in Date</Label>
+                    <Label htmlFor="moveInDate" className="text-xs font-bold">{property.listingType === 'SHORTLET' ? 'Check-in Date' : 'Desired Commencement Date'}</Label>
                     <Input
                       id="moveInDate"
                       type="date"
@@ -1226,7 +1247,7 @@ export default function PropertyDetailClient({ initialProperty, authorizedParty 
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="occupants" className="text-xs font-bold">Total Occupants</Label>
+                    <Label htmlFor="occupants" className="text-xs font-bold">{property.listingType === 'SHORTLET' ? 'Number of Guests' : 'Occupants / Team Size'}</Label>
                     <Input
                       id="occupants"
                       type="number"
@@ -1243,7 +1264,7 @@ export default function PropertyDetailClient({ initialProperty, authorizedParty 
             ) : (
               <>
                 <div className="space-y-1.5">
-                  <Label htmlFor="offerAmount" className="text-xs font-bold">Proposed Offer Amount (₦)</Label>
+                  <Label htmlFor="offerAmount" className="text-xs font-bold">{property.listingType === 'JOINT_VENTURE' ? 'Proposed Contribution / Valuation (₦)' : 'Proposed Offer Amount (₦)'}</Label>
                   <Input
                     id="offerAmount"
                     type="number"
@@ -1255,7 +1276,7 @@ export default function PropertyDetailClient({ initialProperty, authorizedParty 
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-bold">Financing Status</Label>
+                  <Label className="text-xs font-bold">{property.listingType === 'JOINT_VENTURE' ? 'Funding / JV Structure' : 'Financing Status'}</Label>
                   <Select
                     value={financingStatus}
                     onValueChange={(v: any) => setFinancingStatus(v)}

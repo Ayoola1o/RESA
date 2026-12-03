@@ -1,5 +1,6 @@
 'use client';
 
+import { getListingTypeMeta } from '@/lib/property-listing-config';
 import React, { useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
 import {
@@ -361,7 +362,7 @@ export function ApprovalWorkbench({
                             {p.listingStatus}
                           </Badge>
                           <span className="text-xs font-bold tabular-nums text-slate-900">
-                            {formatCurrency(p.price, p.listingType === 'RENT' ? 'For Rent' : 'For Sale')}
+                            {formatCurrency(p.price, getListingTypeMeta(p.listingType).badgeLabel)}
                           </span>
                         </div>
 
@@ -623,7 +624,7 @@ export function ApprovalWorkbench({
             <SheetDescription className="text-xs text-slate-500">
               {selectedProperty?.address}, {selectedProperty?.area}, {selectedProperty?.city} •{' '}
               <strong className="text-slate-900 tabular-nums">
-                {selectedProperty ? formatCurrency(selectedProperty.price, selectedProperty.listingType === 'RENT' ? 'For Rent' : 'For Sale') : ''}
+                {selectedProperty ? formatCurrency(selectedProperty.price, getListingTypeMeta(selectedProperty.listingType).badgeLabel) : ''}
               </strong>
             </SheetDescription>
           </SheetHeader>

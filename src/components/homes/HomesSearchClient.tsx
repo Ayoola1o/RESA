@@ -1,5 +1,6 @@
 'use client';
 
+import { getListingTypeMeta } from '@/lib/property-listing-config';
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import { Property } from '@/types/prophunta';
@@ -55,7 +56,11 @@ const PROPERTY_TYPES = [
   'Maisonette',
   'Mini Flat',
   'Commercial',
+  'Bungalow',
   'Office Space',
+  'Shop',
+  'Warehouse',
+  'Event Center',
   'Land',
 ];
 
@@ -76,7 +81,7 @@ export default function HomesSearchClient({ initialProperties }: HomesSearchClie
 
   const rawPurpose = searchParams.get('listingType') || searchParams.get('purpose') || 'all';
   const normPurpose = rawPurpose.toUpperCase();
-  const listingTypeParam = ['RENT', 'SALE', 'LEASE'].includes(normPurpose) ? normPurpose : 'ALL';
+  const listingTypeParam = ['RENT', 'SALE', 'LEASE', 'SHORTLET', 'JOINT_VENTURE'].includes(normPurpose) ? normPurpose : 'ALL';
 
   const rawPropertyType = searchParams.get('propertyType') || 'All Types';
   const propertyTypeParam = PROPERTY_TYPES.includes(rawPropertyType) ? rawPropertyType : 'All Types';
@@ -201,7 +206,9 @@ export default function HomesSearchClient({ initialProperties }: HomesSearchClie
         const typeMatch =
           (listingType === 'RENT' && (p.listingType === 'RENT' || p.priceUnit?.includes('year'))) ||
           (listingType === 'SALE' && p.listingType === 'SALE') ||
-          (listingType === 'LEASE' && p.listingType === 'LEASE');
+          (listingType === 'LEASE' && p.listingType === 'LEASE') ||
+          (listingType === 'SHORTLET' && p.listingType === 'SHORTLET') ||
+          (listingType === 'JOINT_VENTURE' && p.listingType === 'JOINT_VENTURE');
         if (!typeMatch) return false;
       }
 
@@ -584,7 +591,7 @@ export default function HomesSearchClient({ initialProperties }: HomesSearchClie
                     <div>
                       <label className="block text-xs font-bold text-slate-700 mb-1.5">Listing Purpose</label>
                       <div className="grid grid-cols-3 gap-2">
-                        {['ALL', 'RENT', 'SALE'].map((type) => (
+                        {['ALL', 'RENT', 'SALE', 'LEASE', 'SHORTLET', 'JOINT_VENTURE'].map((type) => (
                           <button
                             key={type}
                             type="button"
@@ -595,7 +602,7 @@ export default function HomesSearchClient({ initialProperties }: HomesSearchClie
                                 : 'bg-slate-50 text-slate-700 border-slate-200'
                             }`}
                           >
-                            {type === 'ALL' ? 'All' : type === 'RENT' ? 'Rent' : 'Buy'}
+                            {type === 'ALL' ? 'All' : type === 'RENT' ? 'Rent' : type === 'SALE' ? 'Buy' : getListingTypeMeta(type as any).shortLabel}
                           </button>
                         ))}
                       </div>
@@ -750,7 +757,7 @@ export default function HomesSearchClient({ initialProperties }: HomesSearchClie
               </span>
               {listingType !== 'ALL' && (
                 <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-100 text-slate-800 font-semibold text-[11px]">
-                  Purpose: {listingType === 'RENT' ? 'For Rent' : 'For Sale'}
+                  Purpose: {listingType === 'ALL' ? 'All' : getListingTypeMeta(listingType as any).badgeLabel}
                   <button type="button" onClick={() => { setListingType('ALL'); updateUrl({ listingType: null }); }}>
                     <X className="h-3 w-3 text-slate-400 hover:text-slate-700" />
                   </button>

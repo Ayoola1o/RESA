@@ -1,6 +1,7 @@
 
 'use client';
 
+import { getListingTypeMeta } from '@/lib/property-listing-config';
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -94,7 +95,7 @@ export default function ApplicationFormPage() {
         setIsSubmitting(true);
         const res = await submitApplicationAction({
             propertyId: property.id,
-            type: property.listingType === 'RENT' ? 'RENTAL' : 'SALE_OFFER',
+            type: getListingTypeMeta(property.listingType).applicationType,
             name: fullName.trim() || currentUser?.name || 'Verified Seeker',
             contact: phone.trim() || email.trim() || 'N/A',
             occupation: `${employer.trim()} - ${jobTitle.trim()}`,

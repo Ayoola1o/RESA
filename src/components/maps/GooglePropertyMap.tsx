@@ -1,5 +1,6 @@
 'use client';
 
+import { getListingTypeMeta } from '@/lib/property-listing-config';
 import React, { useEffect, useRef, useState, useMemo, useCallback } from 'react';
 import { getValidCoordinates } from '@/lib/maps/property-coordinates';
 import { Property } from '@/types/prophunta';
@@ -152,7 +153,7 @@ export default function GooglePropertyMap({
     const location = document.createElement('p');
     location.textContent = [property.area, property.city, property.state].filter(Boolean).join(', ');
     const price = document.createElement('p');
-    price.textContent = formatCurrency(property.price, property.listingType === 'RENT' ? 'For Rent' : 'For Sale', property.priceUnit);
+    price.textContent = formatCurrency(property.price, getListingTypeMeta(property.listingType).badgeLabel, property.priceUnit);
     const link = document.createElement('a');
     link.href = '/property/' + encodeURIComponent(property.id);
     link.textContent = 'View property details';

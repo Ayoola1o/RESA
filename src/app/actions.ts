@@ -160,11 +160,13 @@ export async function getCategorizedMaintenance(prevState: any, formData: FormDa
 const generateDescriptionSchema = z.object({
   title: z.string().min(1, 'Title is required.'),
   propertyType: z.string().min(1, 'Property type is required.'),
+  listingType: z.string().optional(),
+  listingCategory: z.string().optional(),
   city: z.string().min(1, 'City is required.'),
   state: z.string().min(1, 'State is required.'),
-  bedrooms: z.string().min(1, 'Bedrooms are required.'),
-  bathrooms: z.string().min(1, 'Bathrooms are required.'),
-  sqft: z.string().min(1, 'Square footage is required.'),
+  bedrooms: z.string().optional(),
+  bathrooms: z.string().optional(),
+  sqft: z.string().optional(),
   features: z.array(z.string()),
 });
 
@@ -182,13 +184,54 @@ export async function getGeneratedDescription(input: GenerateDescriptionInput) {
     console.warn('AI description generation unavailable, using template fallback.');
   }
 
-  const featuresText = input.features && input.features.length > 0
-    ? `Highlights include premium appointments such as ${input.features.join(', ')}.`
-    : 'Features modern finishes and sun-filled open living spaces.';
+  const { getCategoryForPropertyType, getListingTypeMeta } = await import('@/lib/property-listing-config');
+  const category = parsed.data.listingCategory || getCategoryForPropertyType(parsed.data.propertyType);
+  const listingMeta = getListingTypeMeta(parsed.data.listingType);
+  const areaClause =
+    parsed.data.sqft && Number(parsed.data.sqft) > 0
+      ? ` spanning ${Number(parsed.data.sqft).toLocaleString()} sqm`
+      : '';
+  const featuresText =
+    parsed.data.features && parsed.data.features.length > 0
+      ? ` Key infrastructure and highlights include ${parsed.data.features.join(', ')}.`
+      : '';
+
+  if (category === 'LAND') {
+    return {
+      data: {
+        description: `${parsed.data.title} — prime land parcel available ${listingMeta.shortLabel.toLowerCase()} in ${parsed.data.city}, ${parsed.data.state}${areaClause}.${featuresText} Positioned along an accessible corridor with clear boundary demarcation and ready documentation for due-diligence verification.`,
+      },
+    };
+  }
+
+  if (category === 'INDUSTRIAL') {
+    return {
+      data: {
+        description: `${parsed.data.title} — purpose-built ${parsed.data.propertyType.toLowerCase()} available ${listingMeta.shortLabel.toLowerCase()} in ${parsed.data.city}, ${parsed.data.state}${areaClause}.${featuresText} Engineered for seamless logistics, heavy-duty operations, and secure commercial access.`,
+      },
+    };
+  }
+
+  if (category === 'COMMERCIAL') {
+    return {
+      data: {
+        description: `${parsed.data.title} — well-positioned ${parsed.data.propertyType.toLowerCase()} available ${listingMeta.shortLabel.toLowerCase()} in ${parsed.data.city}, ${parsed.data.state}${areaClause}.${featuresText} Strategically situated within an established business district with reliable utilities and strong accessibility.`,
+      },
+    };
+  }
+
+  const bedsNum = Number(parsed.data.bedrooms || 0);
+  const bathsNum = Number(parsed.data.bathrooms || 0);
+  const roomClause =
+    bedsNum > 0
+      ? ` Featuring ${bedsNum} ${bedsNum === 1 ? 'bedroom' : 'bedrooms'}${bathsNum > 0 ? ` and ${bathsNum} ${bathsNum === 1 ? 'bathroom' : 'bathrooms'}` : ''}${areaClause}.`
+      : areaClause
+      ? ` Covering${areaClause} of thoughtfully planned space.`
+      : '';
 
   return {
     data: {
-      description: `Welcome to ${input.title}, a remarkable ${input.propertyType.toLowerCase()} nestled in prime ${input.city}, ${input.state}. Offering ${input.bedrooms} bedrooms and ${input.bathrooms} bathrooms across ${Number(input.sqft).toLocaleString()} sqft of living space. ${featuresText} Conveniently located near leading dining, shopping, and transit corridors.`,
+      description: `${parsed.data.title} — verified ${parsed.data.propertyType.toLowerCase()} available ${listingMeta.shortLabel.toLowerCase()} in ${parsed.data.city}, ${parsed.data.state}.${roomClause}${featuresText} Conveniently located with dependable neighborhood access and verified documentation.`,
     },
   };
 }

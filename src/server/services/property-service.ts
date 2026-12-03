@@ -6,6 +6,92 @@ import { propertyRepository, PropertyFilterOptions } from '../repositories/prope
 import { auditRepository } from '../repositories/audit-repository';
 import { verificationAssignmentService } from './verification-assignment-service';
 import { isEligibleMarketplaceListing } from '@/lib/property-publication-eligibility';
+import {
+  getCategoryForPropertyType,
+  getCategoryMeta,
+  getListingTypeMeta,
+} from '@/lib/property-listing-config';
+
+const EDITABLE_PROPERTY_KEYS = new Set<string>([
+  'title',
+  'listingCategory',
+  'propertyType',
+  'listingType',
+  'description',
+  'state',
+  'city',
+  'area',
+  'address',
+  'price',
+  'priceUnit',
+  'agreementFee',
+  'cautionFee',
+  'serviceCharge',
+  'otherCharges',
+  'bedrooms',
+  'bathrooms',
+  'sqft',
+  'features',
+  'latitude',
+  'longitude',
+  'intendedUse',
+  'furnishingStatus',
+  'parkingSpaces',
+  'floorLevel',
+  'plotCount',
+  'topography',
+  'fencingStatus',
+  'loadingBays',
+  'ceilingHeightMeters',
+  'powerCapacityKva',
+  'maxGuests',
+  'minStayNights',
+  'leaseTermYears',
+  'jvSharingRatio',
+]);
+
+export type PropertyDraftInput = {
+  title: string;
+  listingCategory?: Property['listingCategory'];
+  propertyType: Property['propertyType'];
+  listingType: Property['listingType'];
+  description: string;
+  state: string;
+  city: string;
+  area: string;
+  address: string;
+  price: number;
+  priceUnit?: string;
+  agreementFee?: number;
+  cautionFee?: number;
+  serviceCharge?: number;
+  otherCharges?: number;
+  bedrooms: number;
+  bathrooms: number;
+  sqft?: number;
+  features: string[];
+  images: string[];
+  latitude?: number;
+  longitude?: number;
+  intendedUse?: 'Residential' | 'Commercial' | 'Mixed';
+  furnishingStatus?: Property['furnishingStatus'];
+  parkingSpaces?: number;
+  floorLevel?: string;
+  plotCount?: number;
+  topography?: Property['topography'];
+  fencingStatus?: Property['fencingStatus'];
+  loadingBays?: number;
+  ceilingHeightMeters?: number;
+  powerCapacityKva?: number;
+  maxGuests?: number;
+  minStayNights?: number;
+  leaseTermYears?: number;
+  jvSharingRatio?: string;
+  authorizedAgentId?: string;
+  ownerId?: string;
+  relationshipId?: string;
+  isDirectListing?: boolean;
+};
 
 export class PropertyService {
   async getProperty(id: string): Promise<Property | null> {
@@ -48,34 +134,7 @@ export class PropertyService {
 
   async createDraft(
     user: User,
-    data: {
-      title: string;
-      propertyType: Property['propertyType'];
-      listingType: Property['listingType'];
-      description: string;
-      state: string;
-      city: string;
-      area: string;
-      address: string;
-      price: number;
-      priceUnit?: string;
-      agreementFee?: number;
-      cautionFee?: number;
-      serviceCharge?: number;
-      otherCharges?: number;
-      bedrooms: number;
-      bathrooms: number;
-      sqft?: number;
-      features: string[];
-      images: string[];
-      latitude?: number;
-      longitude?: number;
-      intendedUse?: 'Residential' | 'Commercial' | 'Mixed';
-      authorizedAgentId?: string;
-      ownerId?: string;
-      relationshipId?: string;
-      isDirectListing?: boolean;
-    }
+    data: PropertyDraftInput
   ): Promise<Property> {
     // Staff review listings but do not create marketplace inventory.
     if (!['OWNER', 'AGENT'].includes(user.role)) {
@@ -107,12 +166,16 @@ export class PropertyService {
       }
     }
 
+    const listingCategory = data.listingCategory || getCategoryForPropertyType(data.propertyType);
+    const categoryMeta = getCategoryMeta(listingCategory);
+    const listingTypeMeta = getListingTypeMeta(data.listingType);
+
     const media: PropertyMedia[] = data.images.map((url, idx) => ({
       id: `med_${Date.now()}_${idx}`,
       propertyId: '',
       url,
       type: url.match(/\.(mp4|webm|mov)$/i) ? 'video' : 'image',
-      caption: idx === 0 ? 'Main Facade & Front Entrance' : `Property View #${idx + 1}`,
+      caption: idx === 0 ? 'Main Property View' : `Property View #${idx + 1}`,
       isPrimary: idx === 0,
       order: idx + 1,
       uploadStatus: 'COMPLETED',
@@ -125,6 +188,7 @@ export class PropertyService {
       relationshipId,
       isDirectListing,
       title: data.title,
+      listingCategory,
       propertyType: data.propertyType,
       listingType: data.listingType,
       description: data.description,
@@ -135,17 +199,30 @@ export class PropertyService {
       latitude: data.latitude,
       longitude: data.longitude,
       price: data.price,
-      priceUnit: data.priceUnit || (data.listingType === 'RENT' ? '/year' : 'total'),
+      priceUnit: data.priceUnit || listingTypeMeta.defaultPriceUnit,
       agreementFee: data.agreementFee || 0,
-      cautionFee: data.cautionFee || 0,
+      cautionFee: listingTypeMeta.hasCautionDeposit ? (data.cautionFee || 0) : 0,
       serviceCharge: data.serviceCharge || 0,
       otherCharges: data.otherCharges || 0,
-      bedrooms: data.bedrooms,
-      bathrooms: data.bathrooms,
+      bedrooms: categoryMeta.hasBedrooms ? Math.max(0, Number(data.bedrooms) || 0) : 0,
+      bathrooms: categoryMeta.hasBathrooms ? Math.max(0, Number(data.bathrooms) || 0) : 0,
       sqft: data.sqft,
       features: data.features,
+      furnishingStatus: data.furnishingStatus,
+      parkingSpaces: data.parkingSpaces,
+      floorLevel: data.floorLevel,
+      plotCount: data.plotCount,
+      topography: data.topography,
+      fencingStatus: data.fencingStatus,
+      loadingBays: data.loadingBays,
+      ceilingHeightMeters: data.ceilingHeightMeters,
+      powerCapacityKva: data.powerCapacityKva,
+      maxGuests: data.maxGuests,
+      minStayNights: data.minStayNights,
+      leaseTermYears: data.leaseTermYears,
+      jvSharingRatio: data.jvSharingRatio,
       availabilityStatus: 'AVAILABLE',
-      intendedUse: data.intendedUse || 'Residential',
+      intendedUse: data.intendedUse || categoryMeta.defaultIntendedUse,
       listingStatus: 'DRAFT',
       moderationStatus: 'PENDING',
       media,
@@ -177,7 +254,12 @@ export class PropertyService {
       objectType: 'PROPERTY',
       objectId: property.id,
       result: 'SUCCESS',
-      metadata: { title: property.title },
+      metadata: {
+        title: property.title,
+        listingType: property.listingType,
+        propertyType: property.propertyType,
+        listingCategory: property.listingCategory,
+      },
     });
 
     return property;
@@ -186,29 +268,7 @@ export class PropertyService {
   async updateDraft(
     user: User,
     propertyId: string,
-    data: Partial<{
-      title: string;
-      propertyType: Property['propertyType'];
-      listingType: Property['listingType'];
-      description: string;
-      state: string;
-      city: string;
-      area: string;
-      address: string;
-      price: number;
-      priceUnit?: string;
-      agreementFee?: number;
-      cautionFee?: number;
-      serviceCharge?: number;
-      otherCharges?: number;
-      bedrooms: number;
-      bathrooms: number;
-      sqft?: number;
-      features: string[];
-      latitude?: number;
-      longitude?: number;
-      intendedUse?: 'Residential' | 'Commercial' | 'Mixed';
-    }>
+    data: Partial<Omit<PropertyDraftInput, 'images' | 'ownerId' | 'authorizedAgentId' | 'relationshipId' | 'isDirectListing'>>
   ): Promise<Property> {
     const property = await propertyRepository.findById(propertyId);
     if (!property) throw new Error('Property not found');
@@ -232,12 +292,12 @@ export class PropertyService {
       throw new Error('Enter both valid coordinates, or clear both.');
     }
 
+    const nextPropertyType = data.propertyType ?? property.propertyType;
+    const resolvedCategory = data.listingCategory ?? (data.propertyType ? getCategoryForPropertyType(nextPropertyType) : property.listingCategory);
+
     const updated = await propertyRepository.update(propertyId, {
-      ...Object.fromEntries(Object.entries(data).filter(([key]) => [
-        'title', 'propertyType', 'listingType', 'description', 'state', 'city', 'area', 'address',
-        'price', 'priceUnit', 'agreementFee', 'cautionFee', 'serviceCharge', 'otherCharges',
-        'bedrooms', 'bathrooms', 'sqft', 'features', 'latitude', 'longitude', 'intendedUse',
-      ].includes(key))),
+      ...Object.fromEntries(Object.entries(data).filter(([key]) => EDITABLE_PROPERTY_KEYS.has(key))),
+      ...(resolvedCategory ? { listingCategory: resolvedCategory } : {}),
       ...(coordinatesEdited ? { latitude, longitude, coordinates: undefined } : {}),
       updatedAt: new Date().toISOString(),
     });
@@ -271,9 +331,8 @@ export class PropertyService {
       throw new Error('Unauthorized to edit this property');
     }
 
-    const editableKeys = ['title', 'propertyType', 'listingType', 'description', 'state', 'city', 'area', 'address', 'price', 'priceUnit', 'agreementFee', 'cautionFee', 'serviceCharge', 'otherCharges', 'bedrooms', 'bathrooms', 'sqft', 'features', 'latitude', 'longitude', 'intendedUse'];
     const updated = await propertyRepository.update(propertyId, {
-      ...Object.fromEntries(Object.entries(data).filter(([key]) => editableKeys.includes(key))),
+      ...Object.fromEntries(Object.entries(data).filter(([key]) => EDITABLE_PROPERTY_KEYS.has(key))),
       updatedAt: new Date().toISOString(),
     });
 

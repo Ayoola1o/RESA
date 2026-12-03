@@ -1,5 +1,6 @@
 'use client';
 
+import { getApplicationTypeLabel, formatPropertySpecsSummary } from '@/lib/property-listing-config';
 import { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import {
@@ -324,7 +325,7 @@ function ApplicationsContent() {
                       </Link>
                       {getStatusBadge(app.status)}
                       <Badge variant="outline" className="text-xs font-semibold">
-                        {app.type === 'RENTAL' ? 'Rental Tenancy' : 'Outright Purchase'}
+                        {getApplicationTypeLabel(app.type)}
                       </Badge>
                     </div>
 

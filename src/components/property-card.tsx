@@ -3,8 +3,25 @@
 import { useSavedProperty } from '@/hooks/use-saved-property';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Bath, BedDouble, Building2, Heart, Maximize2, ShieldCheck, MapPin } from 'lucide-react';
+import {
+  Bath,
+  BedDouble,
+  Building2,
+  Heart,
+  Maximize2,
+  ShieldCheck,
+  MapPin,
+  LandPlot,
+  Car,
+  Users,
+  Layers,
+} from 'lucide-react';
 import { formatCurrency } from '@/lib/utils';
+import {
+  getListingTypeMeta,
+  getPropertyCategory,
+  getPropertySpecItems,
+} from '@/lib/property-listing-config';
 
 interface PropertyCardProps {
   property: any;
@@ -19,8 +36,9 @@ export default function PropertyCard({ property, className = '' }: PropertyCardP
     void toggle();
   };
 
-  const isRent =
-    property.listingType === 'RENT' ||
+  const listingMeta = property.listingType ? getListingTypeMeta(property.listingType) : null;
+  const isTenancyLike =
+    listingMeta?.isTenancyLike ||
     property.status === 'For Rent' ||
     property.status === 'Rented';
 
@@ -29,14 +47,44 @@ export default function PropertyCard({ property, className = '' }: PropertyCardP
     property.listingStatus === 'VERIFIED' ||
     property.verification?.overallStatus === 'PASSED';
 
-  const availabilityStatus = property.availabilityStatus || 'AVAILABLE';
-
   const statusLabel =
     property.status ||
-    (property.listingType === 'RENT' ? 'For Rent' : property.listingType === 'SALE' ? 'For Sale' : 'Available');
+    listingMeta?.badgeLabel ||
+    'Available';
 
-  const sqft = property.sqft;
-  const areaDisplay = sqft ? `${sqft.toLocaleString()} sqm` : null;
+  const effectivePropertyType = property.propertyType || property.type || 'Apartment';
+  const category = getPropertyCategory({
+    listingCategory: property.listingCategory,
+    propertyType: effectivePropertyType,
+  });
+
+  const specItems = getPropertySpecItems({
+    ...property,
+    propertyType: effectivePropertyType,
+    listingCategory: category,
+  }).slice(0, 3);
+
+  const renderSpecIcon = (key: string) => {
+    switch (key) {
+      case 'beds':
+        return <BedDouble className="h-3.5 w-3.5 text-slate-400 shrink-0" />;
+      case 'baths':
+      case 'restrooms':
+        return <Bath className="h-3.5 w-3.5 text-slate-400 shrink-0" />;
+      case 'plots':
+      case 'topography':
+      case 'fencing':
+        return <LandPlot className="h-3.5 w-3.5 text-slate-400 shrink-0" />;
+      case 'parking':
+        return <Car className="h-3.5 w-3.5 text-slate-400 shrink-0" />;
+      case 'guests':
+        return <Users className="h-3.5 w-3.5 text-slate-400 shrink-0" />;
+      case 'area':
+        return <Maximize2 className="h-3.5 w-3.5 text-slate-400 shrink-0" />;
+      default:
+        return <Layers className="h-3.5 w-3.5 text-slate-400 shrink-0" />;
+    }
+  };
 
   const imageUrl =
     property.media?.find((media: { type: string; uploadStatus?: string; url?: string }) =>
@@ -50,14 +98,16 @@ export default function PropertyCard({ property, className = '' }: PropertyCardP
       {/* Image Header with 4:3 Aspect Ratio and Dark Gradient Overlay */}
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100">
         <Link href={`/property/${property.id}`} className="block h-full w-full">
-          {imageUrl ? <Image
-            alt={property.title}
-            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-            height={300}
-            src={imageUrl}
-            width={400}
-            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-          /> : (
+          {imageUrl ? (
+            <Image
+              alt={property.title}
+              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+              height={300}
+              src={imageUrl}
+              width={400}
+              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+            />
+          ) : (
             <span className="flex h-full items-center justify-center gap-2 text-sm text-slate-600">
               <Building2 className="h-5 w-5" /> No listing photo
             </span>
@@ -81,7 +131,11 @@ export default function PropertyCard({ property, className = '' }: PropertyCardP
           )}
           <span
             className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold text-white shadow-xs shrink-0 ${
-              isRent ? 'bg-slate-900/80 backdrop-blur-xs' : 'bg-slate-800/80 backdrop-blur-xs'
+              property.listingType === 'SHORTLET'
+                ? 'bg-emerald-800/90 backdrop-blur-xs'
+                : isTenancyLike
+                ? 'bg-slate-900/80 backdrop-blur-xs'
+                : 'bg-slate-800/80 backdrop-blur-xs'
             }`}
           >
             {statusLabel}
@@ -92,7 +146,7 @@ export default function PropertyCard({ property, className = '' }: PropertyCardP
         <button
           type="button"
           onClick={toggleFavorite}
-              disabled={disabled}
+          disabled={disabled}
           aria-label={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
           className="absolute top-2.5 right-2.5 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-white/80 backdrop-blur-md shadow-xs transition-all hover:bg-white hover:scale-110 shrink-0"
         >
@@ -116,7 +170,7 @@ export default function PropertyCard({ property, className = '' }: PropertyCardP
         <div className="space-y-1 min-w-0">
           <div className="flex items-center justify-between gap-1 text-[11px] font-medium text-slate-500">
             <span className="text-emerald-700 font-semibold uppercase tracking-wider text-[10px] truncate">
-              {property.propertyType || property.type || 'Residential'}
+              {effectivePropertyType}
             </span>
             {property.city && (
               <span className="text-slate-400 flex items-center gap-0.5 truncate text-[11px]">
@@ -140,26 +194,14 @@ export default function PropertyCard({ property, className = '' }: PropertyCardP
           </p>
         </div>
 
-        {/* Bottom Spec Row */}
-        <div className="mt-3 flex items-center justify-between text-xs text-slate-600 border-t border-slate-100 pt-3 gap-1 overflow-hidden">
-          {property.bedrooms !== undefined && (
-            <div className="flex items-center gap-1.5 shrink-0">
-              <BedDouble className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-              <span className="font-medium">{property.bedrooms} Beds</span>
+        {/* Bottom Category-Aware Spec Row */}
+        <div className="mt-3 flex items-center justify-between text-xs text-slate-600 border-t border-slate-100 pt-3 gap-1.5 overflow-hidden">
+          {specItems.map((item) => (
+            <div key={item.key} className="flex items-center gap-1 min-w-0 shrink-0 last:shrink">
+              {renderSpecIcon(item.key)}
+              <span className="font-medium truncate">{item.label}</span>
             </div>
-          )}
-          {property.bathrooms !== undefined && (
-            <div className="flex items-center gap-1.5 shrink-0">
-              <Bath className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-              <span className="font-medium">{property.bathrooms} Baths</span>
-            </div>
-          )}
-          {areaDisplay && (
-            <div className="flex items-center gap-1.5 shrink-0 min-w-0">
-              <Maximize2 className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-              <span className="font-medium truncate">{areaDisplay}</span>
-            </div>
-          )}
+          ))}
         </div>
       </div>
     </div>

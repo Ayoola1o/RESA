@@ -1,5 +1,6 @@
 'use client';
 
+import { PROPERTY_TYPE_OPTIONS } from '@/lib/property-listing-config';
 import { useState, useMemo } from 'react';
 import { useSearchParams } from 'next/navigation';
 import PropertyCard from "@/components/property-card";
@@ -33,13 +34,13 @@ export default function MarketplacePageContent({ initialProperties, role, initia
   const searchParams = useSearchParams();
   const viewMode = searchParams.get('view') === 'map' ? 'map' : 'grid';
   const workspaceLink = workspaceLinks[role];
-  const propertyTypes = [...new Set(initialProperties.map((property) => property.propertyType))].sort();
+  const propertyTypes = [...new Set([...PROPERTY_TYPE_OPTIONS.map((o) => o.value as string), ...initialProperties.map((property) => property.propertyType)])].sort();
 
   const [selectedMapPropertyId, setSelectedMapPropertyId] = useState<string | null>(null);
   const [locationSearch, setLocationSearch] = useState(initialFilters.search);
   const [currentPage, setCurrentPage] = useState(1);
   const [listingType, setListingType] = useState(
-    ['RENT', 'SALE', 'LEASE'].includes(initialFilters.listingType) ? initialFilters.listingType : 'all'
+    ['RENT', 'SALE', 'LEASE', 'SHORTLET', 'JOINT_VENTURE'].includes(initialFilters.listingType) ? initialFilters.listingType : 'all'
   );
   const [propertyType, setPropertyType] = useState(initialFilters.propertyType.toLowerCase());
   const [bedrooms, setBedrooms] = useState('any');
@@ -276,6 +277,9 @@ export default function MarketplacePageContent({ initialProperties, role, initia
             { value: 'RENT', label: 'For Rent' },
             { value: 'SALE', label: 'For Sale' },
             { value: 'LEASE', label: 'For Lease' },
+            { value: 'SHORTLET', label: 'Short-Let' },
+            { value: 'JOINT_VENTURE', label: 'Joint Venture' },
+            { value: 'LEASE', label: 'For Lease' },
           ].map(({ value, label }) => (
             <button
               key={value}
@@ -320,6 +324,9 @@ export default function MarketplacePageContent({ initialProperties, role, initia
                     <SelectItem value="all">All Listings</SelectItem>
                     <SelectItem value="SALE">For Sale</SelectItem>
                     <SelectItem value="RENT">For Rent</SelectItem>
+                    <SelectItem value="LEASE">For Lease</SelectItem>
+                    <SelectItem value="SHORTLET">Short-Let</SelectItem>
+                    <SelectItem value="JOINT_VENTURE">Joint Venture</SelectItem>
                     <SelectItem value="LEASE">For Lease</SelectItem>
                   </SelectContent>
                 </Select>

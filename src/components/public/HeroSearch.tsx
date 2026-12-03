@@ -28,7 +28,11 @@ const PROPERTY_TYPES = [
   { value: 'Semi-Detached Duplex', label: 'Semi-Detached Duplex' },
   { value: 'Terrace', label: 'Terrace' },
   { value: 'Commercial', label: 'Commercial' },
+  { value: 'Bungalow', label: 'Bungalow' },
   { value: 'Office Space', label: 'Office Space' },
+  { value: 'Shop', label: 'Shop' },
+  { value: 'Warehouse', label: 'Warehouse' },
+  { value: 'Event Center', label: 'Event Center' },
   { value: 'Land', label: 'Land' },
 ];
 
@@ -53,7 +57,7 @@ const PRICE_TIERS_SALE = [
 export default function HeroSearch() {
   const router = useRouter();
   const videoRef = useRef<HTMLVideoElement>(null);
-  const [purpose, setPurpose] = useState<'RENT' | 'SALE'>('RENT');
+  const [purpose, setPurpose] = useState<'RENT' | 'SALE' | 'LEASE' | 'SHORTLET'>('RENT');
   const [location, setLocation] = useState('');
   const [propertyType, setPropertyType] = useState('all');
   const [minPrice, setMinPrice] = useState('');
@@ -173,6 +177,36 @@ export default function HeroSearch() {
             >
               Buy a Home
             </button>
+            <button
+              type="button"
+              onClick={() => {
+                setPurpose('LEASE');
+                setMinPrice('');
+                setMaxPrice('');
+              }}
+              className={`px-5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-all duration-200 ${
+                purpose === 'LEASE'
+                  ? 'bg-slate-900 text-white shadow-md'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+              }`}
+            >
+              Lease
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setPurpose('SHORTLET');
+                setMinPrice('');
+                setMaxPrice('');
+              }}
+              className={`px-5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-all duration-200 ${
+                purpose === 'SHORTLET'
+                  ? 'bg-slate-900 text-white shadow-md'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+              }`}
+            >
+              Short-Let
+            </button>
             <span className="ml-auto text-[11px] font-bold text-slate-400 hidden sm:inline-block">
               Nigerian Naira (₦)
             </span>
@@ -242,7 +276,7 @@ export default function HeroSearch() {
                   onChange={(e) => setMinPrice(e.target.value)}
                   className="w-full px-2.5 h-9 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-lime-600"
                 >
-                  {(purpose === 'RENT' ? PRICE_TIERS_RENT : PRICE_TIERS_SALE).map((tier) => (
+                  {(purpose === 'SALE' ? PRICE_TIERS_SALE : PRICE_TIERS_RENT).map((tier) => (
                     <option key={tier.value} value={tier.value}>
                       {tier.label}
                     </option>
@@ -260,7 +294,7 @@ export default function HeroSearch() {
                   className="w-full px-2.5 h-9 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-lime-600"
                 >
                   <option value="">Any Max</option>
-                  {purpose === 'RENT' ? (
+                  {purpose !== 'SALE' ? (
                     <>
                       <option value="5000000">₦ 5,000,000</option>
                       <option value="15000000">₦ 15,000,000</option>

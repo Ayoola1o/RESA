@@ -48,7 +48,7 @@ import { userRepository } from '../repositories/user-repository';
 import { propertyRepository } from '../repositories/property-repository';
 import { auditRepository } from '../repositories/audit-repository';
 import { authService } from '../services/auth-service';
-import { propertyService } from '../services/property-service';
+import { propertyService, type PropertyDraftInput } from '../services/property-service';
 import { mediaService } from '../services/media-service';
 import { documentService } from '../services/document-service';
 import { verificationService } from '../services/verification-service';
@@ -216,32 +216,14 @@ export async function getUserPropertiesAction(): Promise<Property[]> {
   return propertyService.getUserProperties(user.id);
 }
 
-export async function createPropertyDraftAction(data: {
-  title: string;
-  propertyType: PropertyType;
-  listingType: ListingType;
-  description: string;
-  state: string;
-  city: string;
-  area: string;
-  address: string;
-  price: number;
-  priceUnit?: string;
-  agreementFee?: number;
-  cautionFee?: number;
-  serviceCharge?: number;
-  otherCharges?: number;
-  bedrooms: number;
-  bathrooms: number;
-  sqft?: number;
-  features: string[];
-  images: string[];
-  ownerId?: string;
-}): Promise<{ success: boolean; property?: Property; error?: string }> {
+export async function createPropertyDraftAction(
+  data: PropertyDraftInput
+): Promise<{ success: boolean; property?: Property; error?: string }> {
   try {
     const user = await authService.requireRole(['OWNER', 'AGENT', 'ADMIN']);
     const property = await propertyService.createDraft(user, data);
     revalidatePath('/marketplace');
+    revalidatePath('/properties');
     revalidatePath('/dashboard');
     return { success: true, property };
   } catch (err: any) {
