@@ -5,7 +5,7 @@ import { Property, PropertyMedia, ListingStatus, User, PropertyDocument, Documen
 import { propertyRepository, PropertyFilterOptions } from '../repositories/property-repository';
 import { auditRepository } from '../repositories/audit-repository';
 import { verificationAssignmentService } from './verification-assignment-service';
-import { isEligibleMarketplaceListing } from '@/lib/property-publication-eligibility';
+import { hasCompletedPropertyImage, isEligibleMarketplaceListing } from '@/lib/property-publication-eligibility';
 import {
   getCategoryForPropertyType,
   getCategoryMeta,
@@ -403,7 +403,7 @@ export class PropertyService {
     if (user.verificationStatus !== 'VERIFIED') {
       throw new Error('Identity KYC verification required before submitting listings for compliance audit.');
     }
-    if (!(property.media || []).some((media) => media.type === 'image' && media.uploadStatus === 'COMPLETED' && Boolean(media.url))) {
+    if (!hasCompletedPropertyImage(property)) {
       throw new Error('Add at least one uploaded property photo before submitting this listing.');
     }
     if (!(property.documents || []).some((document) => [
@@ -454,14 +454,32 @@ export class PropertyService {
     if (!property) throw new Error('Property not found.');
     await verificationAssignmentService.assertTaskAssigned(user, 'properties.moderate', 'PROPERTY', propertyId, ['MODERATION']);
     const now = new Date().toISOString();
+    const baseVerification = property.verification || {
+      verificationId: `ver_${Date.now()}`,
+      propertyId,
+      ownerIdentityStatus: 'PENDING' as const,
+      locationStatus: 'PENDING' as const,
+      authorityDocumentStatus: 'PENDING' as const,
+      availabilityStatus: 'PENDING' as const,
+      mediaStatus: 'PENDING' as const,
+      inspectionStatus: 'PENDING' as const,
+      overallStatus: 'IN_REVIEW' as const,
+    };
+    const nextMediaStatus =
+      outcome === 'APPROVED' ? 'PASSED' as const
+        : outcome === 'REJECTED' ? 'FAILED' as const
+        : 'CHANGES_REQUIRED' as const;
     const updated = await propertyRepository.update(propertyId, {
       moderationStatus: outcome,
       moderationReviewedAt: now,
       moderationReviewedBy: user.id,
       moderationNotes: notes.trim(),
-      ...(outcome === 'APPROVED' && property.verification ? {
-        verification: { ...property.verification, mediaStatus: 'PASSED', reviewedAt: now, reviewerId: user.id },
-      } : {}),
+      verification: {
+        ...baseVerification,
+        mediaStatus: nextMediaStatus,
+        reviewedAt: now,
+        reviewerId: user.id,
+      },
       ...(outcome === 'REJECTED' ? { listingStatus: 'REJECTED' as const } : outcome === 'CHANGES_REQUIRED' ? { listingStatus: 'CHANGES_REQUIRED' as const } : {}),
     });
     await verificationAssignmentService.completeTask(user, propertyId, 'MODERATION', notes);

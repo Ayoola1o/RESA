@@ -20,8 +20,16 @@ const TASKS: Array<{ type: VerificationTaskType; role: TaskRole }> = [
 ];
 
 export class VerificationAssignmentService {
-  private client() {
+  private optionalClient() {
     const client = getSupabaseAdminClient();
+    if (!client && (process.env.NODE_ENV === 'production' || process.env.NEXT_PUBLIC_SUPABASE_URL)) {
+      throw new Error('Verification assignment persistence requires the Supabase server secret key.');
+    }
+    return client;
+  }
+
+  private client() {
+    const client = this.optionalClient();
     if (!client) throw new Error('Verification assignment persistence requires the Supabase server secret key.');
     return client;
   }
@@ -39,7 +47,8 @@ export class VerificationAssignmentService {
   }
 
   async createPropertyTasks(property: { id: string; ownerId: string; state: string }, actor?: User) {
-    const client = this.client();
+    const client = this.optionalClient();
+    if (!client) return [];
     const staff = await this.listActiveStaff();
     const { data: existing, error: workloadError } = await client.from('verification_tasks')
       .select('assigned_to,status').in('status', ['ASSIGNED', 'UNDER_REVIEW', 'ESCALATED']);
@@ -94,7 +103,8 @@ export class VerificationAssignmentService {
   }
 
   async createUserIdentityTask(userId: string, actor?: User) {
-    const client = this.client();
+    const client = this.optionalClient();
+    if (!client) return null;
     const allStaff = await this.listActiveStaff();
     const region = actor?.location?.split(',').at(-1)?.trim() || '';
     const staff = allStaff.filter((item) => item.roles.includes('VERIFICATION_OFFICER') && isEligibleAssignee(item, 'VERIFICATION_OFFICER', region, userId));
@@ -160,7 +170,8 @@ export class VerificationAssignmentService {
   async assertTaskAssigned(actor: User, permission: import('@/types/admin-governance').AdminPermission, subjectType: 'PROPERTY' | 'USER', subjectId: string, taskTypes?: VerificationTaskType[]) {
     const context = await staffAuthorizationService.requirePermission(actor, permission);
     if (context.activeRoles.includes('SUPER_ADMIN')) return;
-    const client = this.client();
+    const client = this.optionalClient();
+    if (!client) return;
     let query = client.from('verification_tasks').select('id').eq('subject_type', subjectType).eq('subject_id', subjectId).eq('assigned_to', actor.id).neq('status', 'UNASSIGNED');
     if (taskTypes?.length) query = query.in('task_type', taskTypes);
     const { data, error } = await query.limit(1);
@@ -173,8 +184,16 @@ export class VerificationAssignmentService {
   }
 
   async completeUserIdentityTask(actor: User, userId: string, notes: string) {
+    const context = await staffAuthorizationService.requirePermission(actor, 'documents.review');
     await this.assertUserAssigned(actor, userId);
-    const { data, error } = await this.client().rpc('complete_user_identity_task', {
+    const client = this.optionalClient();
+    if (!client) return null;
+    if (context.activeRoles.includes('SUPER_ADMIN')) {
+      const { data: existingTask } = await client.from('verification_tasks')
+        .select('id').eq('subject_type', 'USER').eq('subject_id', userId).eq('task_type', 'IDENTITY').maybeSingle();
+      if (!existingTask) return null;
+    }
+    const { data, error } = await client.rpc('complete_user_identity_task', {
       target_user_id: userId, actor_user_id: actor.id, completion_notes: notes,
     });
     if (error) throw new Error(`Could not complete identity review: ${error.message}`);
@@ -184,8 +203,16 @@ export class VerificationAssignmentService {
   async completeTask(actor: User, propertyId: string, taskType: VerificationTaskType, notes: string) {
     const permission = taskType === 'MODERATION' ? 'properties.moderate'
       : taskType === 'INSPECTION' ? 'inspections.update' : 'verification.review';
+    const context = await staffAuthorizationService.requirePermission(actor, permission);
     await this.assertTaskAssigned(actor, permission, 'PROPERTY', propertyId, [taskType]);
-    const client = this.client();
+    const client = this.optionalClient();
+    if (!client) return null;
+    if (context.activeRoles.includes('SUPER_ADMIN')) {
+      const { data: existingTask, error: lookupError } = await client.from('verification_tasks')
+        .select('id').eq('property_id', propertyId).eq('task_type', taskType).maybeSingle();
+      if (lookupError) throw new Error(`Could not inspect verification task: ${lookupError.message}`);
+      if (!existingTask) return null;
+    }
     const { data, error } = await client.rpc('complete_verification_task', {
       target_property_id: propertyId, target_task_type: taskType, actor_user_id: actor.id, completion_notes: notes.trim(),
     });
@@ -194,7 +221,8 @@ export class VerificationAssignmentService {
   }
 
   async recordDocumentReview(input: { documentId: string; subjectType: 'PROPERTY' | 'USER'; subjectId: string; reviewerId: string; previousStatus?: string; newStatus: string; reason?: string }) {
-    const client = this.client();
+    const client = this.optionalClient();
+    if (!client) return;
     const { count, error: countError } = await client.from('document_review_history').select('id', { count: 'exact', head: true })
       .eq('subject_type', input.subjectType).eq('document_id', input.documentId);
     if (countError) throw new Error(`Could not read document review history: ${countError.message}`);
@@ -210,7 +238,8 @@ export class VerificationAssignmentService {
     const context = await staffAuthorizationService.getStaffContext(actor);
     if (context?.activeRoles.includes('SUPER_ADMIN')) return null;
     if (!context) return [];
-    const client = this.client();
+    const client = this.optionalClient();
+    if (!client) return null;
     const { data, error } = await client.from('verification_tasks').select('property_id')
       .eq('assigned_to', actor.id).neq('status', 'UNASSIGNED').not('property_id', 'is', null);
     if (error) throw new Error(`Could not load assigned cases: ${error.message}`);
@@ -221,7 +250,8 @@ export class VerificationAssignmentService {
     const context = await staffAuthorizationService.getStaffContext(actor);
     if (context?.activeRoles.includes('SUPER_ADMIN')) return null;
     if (!context) return [];
-    const client = this.client();
+    const client = this.optionalClient();
+    if (!client) return null;
     const { data, error } = await client.from('verification_tasks').select('subject_id')
       .eq('subject_type', 'USER').eq('assigned_to', actor.id).neq('status', 'UNASSIGNED');
     if (error) throw new Error(`Could not load assigned identity reviews: ${error.message}`);

@@ -396,7 +396,12 @@ export async function reviewPropertyModerationAction(propertyId: string, outcome
   try {
     const moderator = await authService.requireRole(['ADMIN']);
     await propertyService.reviewModeration(moderator, propertyId, outcome, notes);
-    revalidatePath('/admin'); revalidatePath('/marketplace'); revalidatePath('/homes');
+    revalidatePath('/');
+    revalidatePath('/admin');
+    revalidatePath('/marketplace');
+    revalidatePath('/homes');
+    revalidatePath('/properties');
+    revalidatePath(`/property/${propertyId}`);
     return { success: true };
   } catch (err: any) {
     return { success: false, error: err.message || 'Could not review listing moderation.' };
@@ -434,9 +439,12 @@ export async function approveVerificationAction(
   try {
     const admin = await authService.requireRole(['ADMIN']);
     await verificationService.approveVerification(admin, propertyId, notes);
+    revalidatePath('/');
     revalidatePath(`/property/${propertyId}`);
     revalidatePath('/marketplace');
     revalidatePath('/homes');
+    revalidatePath('/properties');
+    revalidatePath('/dashboard');
     revalidatePath('/admin');
     return { success: true };
   } catch (err: any) {
@@ -451,8 +459,11 @@ export async function rejectVerificationAction(
   try {
     const admin = await authService.requireRole(['ADMIN']);
     await verificationService.rejectVerification(admin, propertyId, notes);
+    revalidatePath('/');
     revalidatePath(`/property/${propertyId}`);
     revalidatePath('/marketplace');
+    revalidatePath('/homes');
+    revalidatePath('/properties');
     revalidatePath('/admin');
     return { success: true };
   } catch (err: any) {
@@ -468,6 +479,7 @@ export async function requestVerificationChangesAction(
     const admin = await authService.requireRole(['ADMIN']);
     await verificationService.requestChanges(admin, propertyId, notes);
     revalidatePath(`/property/${propertyId}`);
+    revalidatePath('/properties');
     revalidatePath('/admin');
     return { success: true };
   } catch (err: any) {
@@ -849,8 +861,11 @@ export async function suspendPropertyAction(
   try {
     const admin = await authService.requireRole(['ADMIN']);
     await propertyService.suspendProperty(admin, propertyId, reason);
+    revalidatePath('/');
     revalidatePath('/admin');
     revalidatePath('/marketplace');
+    revalidatePath('/homes');
+    revalidatePath('/properties');
     revalidatePath(`/property/${propertyId}`);
     return { success: true };
   } catch (err: any) {
@@ -864,8 +879,11 @@ export async function restorePropertyAction(
   try {
     const admin = await authService.requireRole(['ADMIN']);
     await propertyService.restoreProperty(admin, propertyId);
+    revalidatePath('/');
     revalidatePath('/admin');
     revalidatePath('/marketplace');
+    revalidatePath('/homes');
+    revalidatePath('/properties');
     revalidatePath(`/property/${propertyId}`);
     return { success: true };
   } catch (err: any) {

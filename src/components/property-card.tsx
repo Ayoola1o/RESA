@@ -86,10 +86,17 @@ export default function PropertyCard({ property, className = '' }: PropertyCardP
     }
   };
 
+  const validImageMedia = (property.media || []).filter(
+    (media: { type: string; uploadStatus?: string; url?: string }) =>
+      media.type === 'image'
+      && media.uploadStatus === 'COMPLETED'
+      && Boolean(media.url)
+      && !media.url!.startsWith('blob:')
+  );
   const imageUrl =
-    property.media?.find((media: { type: string; uploadStatus?: string; url?: string }) =>
-      media.type === 'image' && media.uploadStatus === 'COMPLETED' && media.url
-    )?.url || property.images?.[0];
+    validImageMedia.find((media: { isPrimary?: boolean }) => media.isPrimary)?.url
+    || validImageMedia[0]?.url
+    || (property.images?.[0] && !String(property.images[0]).startsWith('blob:') ? property.images[0] : undefined);
 
   return (
     <div
@@ -106,6 +113,7 @@ export default function PropertyCard({ property, className = '' }: PropertyCardP
               src={imageUrl}
               width={400}
               sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+              unoptimized
             />
           ) : (
             <span className="flex h-full items-center justify-center gap-2 text-sm text-slate-600">

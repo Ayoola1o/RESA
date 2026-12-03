@@ -157,28 +157,37 @@ export default function AdminDashboard({
   const handleApprove = async () => {
     if (!reviewProperty) return;
     setSubmittingAction(true);
-    await updateVerificationChecklistAction(reviewProperty.id, {
+    const notes = reviewNotes.trim() || 'All 6 points verified';
+    const saved = await updateVerificationChecklistAction(reviewProperty.id, {
       ownerIdentityStatus: ownerIdStatus,
       locationStatus: locStatus,
       authorityDocumentStatus: docStatus,
       availabilityStatus: availStatus,
       mediaStatus: medStatus,
       inspectionStatus: inspStatus,
+      reviewNotes: notes,
     });
-    const res = await approveVerificationAction(reviewProperty.id, reviewNotes || 'All 6 points verified');
+    const res = saved.success ? await approveVerificationAction(reviewProperty.id, notes) : saved;
     setSubmittingAction(false);
     if (res.success) {
-      toast({ title: 'Verification Approved', description: 'Listing is now VERIFIED.' });
+      toast({ title: 'Verification Approved', description: 'Listing is now VERIFIED and live in the marketplace.' });
       setProperties((prev) =>
         prev.map((p) =>
           p.id === reviewProperty.id
             ? {
                 ...p,
                 listingStatus: 'VERIFIED',
+                moderationStatus: 'APPROVED',
                 verification: {
                   ...p.verification!,
+                  ownerIdentityStatus: ownerIdStatus,
+                  locationStatus: locStatus,
+                  authorityDocumentStatus: docStatus,
+                  availabilityStatus: availStatus,
+                  mediaStatus: medStatus,
+                  inspectionStatus: inspStatus,
                   overallStatus: 'PASSED',
-                  reviewNotes: reviewNotes || 'All 6 points verified',
+                  reviewNotes: notes,
                 },
               }
             : p

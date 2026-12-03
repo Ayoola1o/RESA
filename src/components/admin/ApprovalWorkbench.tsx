@@ -61,6 +61,7 @@ import {
 } from '@/types/prophunta';
 import { formatCurrency } from '@/lib/utils';
 import { matchesApprovalFilter } from '@/lib/approval-action-rules';
+import { hasApprovedAuthorityDocument, hasCompletedPropertyImage } from '@/lib/property-publication-eligibility';
 
 const VERIFICATION_STATUS_OPTIONS: { value: VerificationSubStatus; label: string }[] = [
   { value: 'PASSED', label: 'Passed' },
@@ -658,8 +659,98 @@ export function ApprovalWorkbench({
           </div>
 
           {/* TAB 1: 6-POINT CHECKLIST */}
-          {inspectorTab === 'CHECKLIST' && (
+          {inspectorTab === 'CHECKLIST' && selectedProperty && (
             <div className="space-y-4">
+              {/* Marketplace Publication Readiness Summary */}
+              {(() => {
+                const hasApprovedDoc = hasApprovedAuthorityDocument(selectedProperty);
+                const hasPhoto = hasCompletedPropertyImage(selectedProperty);
+                const moderationReady =
+                  selectedProperty.moderationStatus === 'APPROVED'
+                  || (can('properties.moderate') && mediaStatus === 'PASSED');
+                const passedCount = [
+                  ownerIdStatus,
+                  locStatus,
+                  docStatus,
+                  availStatus,
+                  mediaStatus,
+                  inspStatus,
+                ].filter((status) => status === 'PASSED').length;
+
+                const handlePassEditableChecks = () => {
+                  if (can('verification.review')) {
+                    setOwnerIdStatus('PASSED');
+                    setLocStatus('PASSED');
+                    setDocStatus('PASSED');
+                    setAvailStatus('PASSED');
+                  }
+                  if (can('properties.moderate')) {
+                    setMediaStatus('PASSED');
+                  }
+                  if (can('inspections.update')) {
+                    setInspStatus('PASSED');
+                  }
+                };
+
+                return (
+                  <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-3.5 space-y-2.5 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-bold text-slate-900">Marketplace Publication Readiness</span>
+                      {(can('verification.review') || can('properties.moderate') || can('inspections.update')) && passedCount < 6 && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={handlePassEditableChecks}
+                          className="h-7 rounded-lg text-[11px] font-semibold border-emerald-300 text-emerald-800 hover:bg-emerald-50"
+                        >
+                          <CheckCircle2 className="h-3.5 w-3.5 mr-1" />
+                          Mark editable checks passed
+                        </Button>
+                      )}
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <div className="flex items-center justify-between rounded-lg bg-white px-2.5 py-2 border border-slate-200/80">
+                        <span className="text-slate-600">6-Point Checklist</span>
+                        <Badge className={`text-[10px] ${passedCount === 6 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
+                          {passedCount} / 6 Passed
+                        </Badge>
+                      </div>
+                      <div className="flex items-center justify-between rounded-lg bg-white px-2.5 py-2 border border-slate-200/80">
+                        <span className="text-slate-600">Content Moderation</span>
+                        <Badge className={`text-[10px] ${moderationReady ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
+                          {selectedProperty.moderationStatus === 'APPROVED'
+                            ? 'Approved'
+                            : moderationReady
+                            ? 'Will Approve on Save'
+                            : selectedProperty.moderationStatus || 'Pending'}
+                        </Badge>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 rounded-lg bg-white px-2.5 py-2 border border-slate-200/80">
+                        <span className="text-slate-600">Title Document</span>
+                        {hasApprovedDoc ? (
+                          <Badge className="text-[10px] bg-emerald-100 text-emerald-800">Approved</Badge>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setInspectorTab('DOCUMENTS')}
+                            className="text-[11px] font-semibold text-amber-800 underline hover:text-amber-950"
+                          >
+                            Approve in Documents tab &rarr;
+                          </button>
+                        )}
+                      </div>
+                      <div className="flex items-center justify-between rounded-lg bg-white px-2.5 py-2 border border-slate-200/80">
+                        <span className="text-slate-600">Listing Photo</span>
+                        <Badge className={`text-[10px] ${hasPhoto ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`}>
+                          {hasPhoto ? 'Uploaded' : 'Missing'}
+                        </Badge>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {/* 1. Owner Identity */}
                 <div className="p-3.5 rounded-xl border border-slate-200 bg-white space-y-1.5">
@@ -667,7 +758,7 @@ export function ApprovalWorkbench({
                     <Label className="text-xs font-bold text-slate-800">1. Owner / Host Identity</Label>
                     <span className="text-[10px] text-slate-400">KYC Matched</span>
                   </div>
-                  <Select value={ownerIdStatus} onValueChange={(v: any) => setOwnerIdStatus(v)}>
+                  <Select value={ownerIdStatus} onValueChange={(v: any) => setOwnerIdStatus(v)} disabled={!can('verification.review')}>
                     <SelectTrigger className="h-9 text-xs rounded-lg">
                       <SelectValue />
                     </SelectTrigger>
@@ -687,7 +778,7 @@ export function ApprovalWorkbench({
                     <Label className="text-xs font-bold text-slate-800">2. Cadastral Coordinates</Label>
                     <span className="text-[10px] text-slate-400">GIS Audit</span>
                   </div>
-                  <Select value={locStatus} onValueChange={(v: any) => setLocStatus(v)}>
+                  <Select value={locStatus} onValueChange={(v: any) => setLocStatus(v)} disabled={!can('verification.review')}>
                     <SelectTrigger className="h-9 text-xs rounded-lg">
                       <SelectValue />
                     </SelectTrigger>
@@ -707,7 +798,7 @@ export function ApprovalWorkbench({
                     <Label className="text-xs font-bold text-slate-800">3. Legal Title Documents</Label>
                     <span className="text-[10px] text-slate-400">Deed/C of O</span>
                   </div>
-                  <Select value={docStatus} onValueChange={(v: any) => setDocStatus(v)}>
+                  <Select value={docStatus} onValueChange={(v: any) => setDocStatus(v)} disabled={!can('verification.review')}>
                     <SelectTrigger className="h-9 text-xs rounded-lg">
                       <SelectValue />
                     </SelectTrigger>
@@ -727,7 +818,7 @@ export function ApprovalWorkbench({
                     <Label className="text-xs font-bold text-slate-800">4. Availability &amp; Keys</Label>
                     <span className="text-[10px] text-slate-400">Not Rented Out</span>
                   </div>
-                  <Select value={availStatus} onValueChange={(v: any) => setAvailStatus(v)}>
+                  <Select value={availStatus} onValueChange={(v: any) => setAvailStatus(v)} disabled={!can('verification.review')}>
                     <SelectTrigger className="h-9 text-xs rounded-lg">
                       <SelectValue />
                     </SelectTrigger>
@@ -744,10 +835,10 @@ export function ApprovalWorkbench({
                 {/* 5. Media */}
                 <div className="p-3.5 rounded-xl border border-slate-200 bg-white space-y-1.5">
                   <div className="flex items-center justify-between">
-                    <Label className="text-xs font-bold text-slate-800">5. 4K Photos &amp; Video</Label>
-                    <span className="text-[10px] text-slate-400">No Watermarks</span>
+                    <Label className="text-xs font-bold text-slate-800">5. 4K Photos &amp; Moderation</Label>
+                    <span className="text-[10px] text-slate-400">Moderator / Admin</span>
                   </div>
-                  <Select value={mediaStatus} onValueChange={(v: any) => setMediaStatus(v)}>
+                  <Select value={mediaStatus} onValueChange={(v: any) => setMediaStatus(v)} disabled={!can('properties.moderate')}>
                     <SelectTrigger className="h-9 text-xs rounded-lg">
                       <SelectValue />
                     </SelectTrigger>
@@ -767,7 +858,7 @@ export function ApprovalWorkbench({
                     <Label className="text-xs font-bold text-slate-800">6. Physical Inspection</Label>
                     <span className="text-[10px] text-slate-400">Field Auditor</span>
                   </div>
-                  <Select value={inspStatus} onValueChange={(v: any) => setInspStatus(v)}>
+                  <Select value={inspStatus} onValueChange={(v: any) => setInspStatus(v)} disabled={!can('inspections.update')}>
                     <SelectTrigger className="h-9 text-xs rounded-lg">
                       <SelectValue />
                     </SelectTrigger>
@@ -791,9 +882,14 @@ export function ApprovalWorkbench({
                   id="inspectorNotes"
                   value={inspectorNotes}
                   onChange={(e) => setInspectorNotes(e.target.value)}
-                  placeholder="Record formal reasons for approval, changes requested, or rejection..."
+                  placeholder="Record formal reasons for approval, changes requested, or rejection (minimum 5 characters)..."
                   className="rounded-xl text-xs min-h-[90px]"
                 />
+                {inspectorNotes.trim().length < 5 && (
+                  <p className="text-[11px] text-amber-700">
+                    Enter at least 5 characters of compliance notes before approving.
+                  </p>
+                )}
               </div>
             </div>
           )}

@@ -397,6 +397,7 @@ export default function PropertyDetailClient({ initialProperty, authorizedParty 
                       fill
                       className="object-cover group-hover:scale-105 transition-transform duration-500"
                       priority
+                      unoptimized
                     />
                   )}
                   <div className="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent pointer-events-none" />
@@ -427,6 +428,7 @@ export default function PropertyDetailClient({ initialProperty, authorizedParty 
                         alt={med.caption || `${property.title} photo ${idx + 2}`}
                         fill
                         className="object-cover group-hover:scale-105 transition-transform duration-500"
+                        unoptimized
                       />
                     )}
                     <div className="absolute inset-0 bg-slate-950/0 group-hover:bg-slate-950/20 transition-colors pointer-events-none" />
@@ -469,6 +471,7 @@ export default function PropertyDetailClient({ initialProperty, authorizedParty 
                               fill
                               className="object-cover"
                               priority={index === 0}
+                              unoptimized
                             />
                           )}
                           {med.caption && (
@@ -569,7 +572,7 @@ export default function PropertyDetailClient({ initialProperty, authorizedParty 
                             {med.type === 'video' ? (
                               <video src={med.url} controls className="w-full h-full object-contain" />
                             ) : (
-                              <Image src={med.url} alt={med.caption || `Photo ${idx + 1}`} fill className="object-contain" />
+                              <Image src={med.url} alt={med.caption || `Photo ${idx + 1}`} fill className="object-contain" unoptimized />
                             )}
                             {med.caption && (
                               <div className="absolute bottom-3 left-4 bg-slate-900/85 backdrop-blur-md text-white text-xs px-3 py-1.5 rounded-lg border border-white/10 font-medium">

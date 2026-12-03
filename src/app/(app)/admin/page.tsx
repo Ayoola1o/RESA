@@ -265,32 +265,41 @@ function AdminPortalContent() {
   }, []);
 
   // --- PROPERTY WORKBENCH ACTIONS ---
+  const buildPermittedChecklistUpdates = (
+    notes: string,
+    checklist: Record<string, VerificationSubStatus>
+  ) => ({
+    ...(can('verification.review')
+      ? {
+          ownerIdentityStatus: checklist.ownerIdentityStatus,
+          locationStatus: checklist.locationStatus,
+          authorityDocumentStatus: checklist.authorityDocumentStatus,
+          availabilityStatus: checklist.availabilityStatus,
+        }
+      : {}),
+    ...(can('properties.moderate') ? { mediaStatus: checklist.mediaStatus } : {}),
+    ...(can('inspections.update') ? { inspectionStatus: checklist.inspectionStatus } : {}),
+    reviewNotes: notes,
+  });
+
   const handleApproveProperty = async (
     prop: Property,
     notes: string,
     checklist: Record<string, VerificationSubStatus>
   ) => {
     setSubmittingAction(true);
-    const saved = await updateVerificationChecklistAction(prop.id, {
-      ownerIdentityStatus: checklist.ownerIdentityStatus,
-      locationStatus: checklist.locationStatus,
-      authorityDocumentStatus: checklist.authorityDocumentStatus,
-      availabilityStatus: checklist.availabilityStatus,
-      mediaStatus: checklist.mediaStatus,
-      inspectionStatus: checklist.inspectionStatus,
-      reviewNotes: notes,
-    });
+    const saved = await updateVerificationChecklistAction(prop.id, buildPermittedChecklistUpdates(notes, checklist));
     const res = saved.success ? await approveVerificationAction(prop.id, notes) : saved;
     setSubmittingAction(false);
 
     if (res.success) {
       toast({
-        title: 'Listing Approved & Verified',
-        description: `"${prop.title}" is now officially marked VERIFIED with audited badges.`,
+        title: 'Listing Approved & Published',
+        description: `"${prop.title}" is now VERIFIED and live in the marketplace.`,
       });
       loadData();
     } else {
-      toast({ variant: 'destructive', title: 'Error', description: res.error || 'Failed to approve.' });
+      toast({ variant: 'destructive', title: 'Approval Failed', description: res.error || 'Failed to approve.' });
     }
     return res.success;
   };
@@ -301,15 +310,7 @@ function AdminPortalContent() {
     checklist: Record<string, VerificationSubStatus>
   ) => {
     setSubmittingAction(true);
-    const saved = await updateVerificationChecklistAction(prop.id, {
-      ownerIdentityStatus: checklist.ownerIdentityStatus,
-      locationStatus: checklist.locationStatus,
-      authorityDocumentStatus: checklist.authorityDocumentStatus,
-      availabilityStatus: checklist.availabilityStatus,
-      mediaStatus: checklist.mediaStatus,
-      inspectionStatus: checklist.inspectionStatus,
-      reviewNotes: notes,
-    });
+    const saved = await updateVerificationChecklistAction(prop.id, buildPermittedChecklistUpdates(notes, checklist));
     const res = saved.success ? await rejectVerificationAction(prop.id, notes) : saved;
     setSubmittingAction(false);
 
@@ -331,15 +332,7 @@ function AdminPortalContent() {
     checklist: Record<string, VerificationSubStatus>
   ) => {
     setSubmittingAction(true);
-    const saved = await updateVerificationChecklistAction(prop.id, {
-      ownerIdentityStatus: checklist.ownerIdentityStatus,
-      locationStatus: checklist.locationStatus,
-      authorityDocumentStatus: checklist.authorityDocumentStatus,
-      availabilityStatus: checklist.availabilityStatus,
-      mediaStatus: checklist.mediaStatus,
-      inspectionStatus: checklist.inspectionStatus,
-      reviewNotes: notes,
-    });
+    const saved = await updateVerificationChecklistAction(prop.id, buildPermittedChecklistUpdates(notes, checklist));
     const res = saved.success ? await requestVerificationChangesAction(prop.id, notes) : saved;
     setSubmittingAction(false);
 
@@ -741,7 +734,12 @@ function AdminPortalContent() {
       toast({ variant: 'destructive', title: 'Moderation review failed', description: result.error || 'Could not save the listing review.' });
       return;
     }
-    toast({ title: 'Listing content reviewed', description: `Moderation marked ${outcome.toLowerCase().replaceAll('_', ' ')}.` });
+    toast({
+      title: outcome === 'APPROVED' ? 'Moderation approved' : 'Listing content reviewed',
+      description: outcome === 'APPROVED'
+        ? 'Content & media moderation passed. Complete title document and 6-point verification approval in Property Approvals to publish to the marketplace.'
+        : `Moderation marked ${outcome.toLowerCase().replaceAll('_', ' ')}.`,
+    });
     loadData();
   };
 

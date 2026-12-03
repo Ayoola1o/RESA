@@ -91,6 +91,7 @@ export interface MediaFormItem {
   uploadStatus: 'COMPLETED' | 'UPLOADING' | 'FAILED';
   file?: File;
   fileName?: string;
+  persisted?: boolean;
 }
 
 export interface DocumentFormItem {
@@ -100,6 +101,7 @@ export interface DocumentFormItem {
   file?: File;
   sizeBytes?: number;
   status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CHANGES_REQUIRED';
+  persisted?: boolean;
 }
 
 const WIZARD_STEPS = [
@@ -428,6 +430,7 @@ function AddPropertyWizard() {
                 order: m.order,
                 uploadStatus: 'COMPLETED',
                 fileName: m.fileName,
+                persisted: true,
               }))
             );
           }
@@ -440,6 +443,7 @@ function AddPropertyWizard() {
                 fileName: d.fileName,
                 sizeBytes: d.sizeBytes,
                 status: d.status,
+                persisted: true,
               }))
             );
           }
@@ -726,10 +730,7 @@ function AddPropertyWizard() {
         minStayNights: listingType === 'SHORTLET' && minStayNights ? Number(minStayNights) : undefined,
         leaseTermYears: listingType === 'LEASE' && leaseTermYears ? Number(leaseTermYears) : undefined,
         jvSharingRatio: listingType === 'JOINT_VENTURE' && jvSharingRatio.trim() ? jvSharingRatio.trim() : undefined,
-        images:
-          mediaList.length > 0
-            ? mediaList.map((m) => m.url)
-            : ['https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80'],
+        images: [],
       };
 
       if (targetPropertyId) {
@@ -749,8 +750,9 @@ function AddPropertyWizard() {
         setActiveDraftId(targetPropertyId);
       }
 
-      // Upload and persist media items
+      // Upload and persist media items once (never persisting temporary blob: preview URLs)
       if (targetPropertyId) {
+        const nextMediaList: MediaFormItem[] = [];
         for (const m of mediaList) {
           if (m.file) {
             const formData = new FormData();
@@ -759,8 +761,17 @@ function AddPropertyWizard() {
             if (m.caption) formData.append('caption', m.caption);
             formData.append('isPrimary', m.isPrimary ? 'true' : 'false');
             const uploaded = await uploadPropertyMediaAction(formData);
-            if (!uploaded.success) throw new Error(uploaded.error || `Could not upload ${m.fileName || 'property media'}.`);
-          } else if (m.type === 'video' || m.caption || m.isPrimary) {
+            if (!uploaded.success || !uploaded.media) {
+              throw new Error(uploaded.error || `Could not upload ${m.fileName || 'property media'}.`);
+            }
+            nextMediaList.push({
+              ...m,
+              id: uploaded.media.id,
+              url: uploaded.media.url,
+              file: undefined,
+              persisted: true,
+            });
+          } else if (!m.persisted && m.url && !m.url.startsWith('blob:')) {
             const savedMedia = await addPropertyMediaRecordAction(targetPropertyId, {
               url: m.url,
               type: m.type,
@@ -768,11 +779,23 @@ function AddPropertyWizard() {
               isPrimary: m.isPrimary,
               fileName: m.fileName,
             });
-            if (!savedMedia.success) throw new Error(savedMedia.error || 'Could not save property media details.');
+            if (!savedMedia.success || !savedMedia.media) {
+              throw new Error(savedMedia.error || 'Could not save property media details.');
+            }
+            nextMediaList.push({
+              ...m,
+              id: savedMedia.media.id,
+              url: savedMedia.media.url,
+              persisted: true,
+            });
+          } else {
+            nextMediaList.push(m);
           }
         }
+        setMediaList(nextMediaList);
 
-        // Upload and attach confidential documents to access-controlled storage
+        // Upload and attach confidential documents once to access-controlled storage
+        const nextDocList: DocumentFormItem[] = [];
         for (const d of docList) {
           if (d.file) {
             const formData = new FormData();
@@ -780,12 +803,24 @@ function AddPropertyWizard() {
             formData.append('documentType', d.type);
             formData.append('file', d.file);
             const uploaded = await uploadPropertyDocumentAction(formData);
-            if (!uploaded.success) throw new Error(uploaded.error || `Could not upload ${d.fileName}.`);
-          } else if (d.id.startsWith('doc_pre_') || d.id.startsWith('doc_manual_')) {
+            if (!uploaded.success || !uploaded.document) {
+              throw new Error(uploaded.error || `Could not upload ${d.fileName}.`);
+            }
+            nextDocList.push({
+              ...d,
+              id: uploaded.document.id,
+              file: undefined,
+              persisted: true,
+            });
+          } else if (!d.persisted && (d.id.startsWith('doc_pre_') || d.id.startsWith('doc_manual_'))) {
             const savedDocument = await addPropertyDocumentAction(targetPropertyId, d.type, d.fileName);
             if (!savedDocument.success) throw new Error(savedDocument.error || `Could not save ${d.fileName}.`);
+            nextDocList.push({ ...d, persisted: true });
+          } else {
+            nextDocList.push(d);
           }
         }
+        setDocList(nextDocList);
 
         if (shouldSubmitForReview) {
           const submitted = await submitPropertyAction(targetPropertyId);

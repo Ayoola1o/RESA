@@ -7,6 +7,8 @@ import { userRepository } from '../repositories/user-repository';
 import { notificationService } from './notification-service';
 import { verificationAssignmentService } from './verification-assignment-service';
 
+import { hasApprovedAuthorityDocument, hasCompletedPropertyImage } from '@/lib/property-publication-eligibility';
+
 export class VerificationService {
   private async notifyPropertyStakeholders(propertyId: string, title: string, message: string) {
     const property = await propertyRepository.findById(propertyId);
@@ -43,29 +45,36 @@ export class VerificationService {
   ): Promise<PropertyVerification> {
     if (updates.overallStatus === 'PASSED') throw new Error('Final approval must use the approval workflow after all checks are complete.');
     if (updates.overallStatus === 'FAILED') await staffAuthorizationService.requirePermission(adminUser, 'verification.reject', { resourceId: propertyId });
-    const taskByField: Array<[keyof typeof updates, 'IDENTITY' | 'LOCATION' | 'OWNERSHIP' | 'AVAILABILITY' | 'MEDIA' | 'INSPECTION']> = [
-      ['ownerIdentityStatus', 'IDENTITY'], ['locationStatus', 'LOCATION'], ['authorityDocumentStatus', 'OWNERSHIP'],
-      ['availabilityStatus', 'AVAILABILITY'], ['mediaStatus', 'MEDIA'], ['inspectionStatus', 'INSPECTION'],
-    ];
-    for (const [field, taskType] of taskByField) {
-      if (updates[field] !== undefined) {
-        const permission = taskType === 'MEDIA' ? 'properties.moderate' : taskType === 'INSPECTION' ? 'inspections.update' : 'verification.review';
-        await verificationAssignmentService.assertTaskAssigned(adminUser, permission, 'PROPERTY', propertyId, [taskType]);
-      }
-    }
-    if (!taskByField.some(([field]) => updates[field] !== undefined)) await verificationAssignmentService.assertAssigned(adminUser, propertyId);
 
-    const current = (await verificationRepository.findByPropertyId(propertyId)) || {
+    const property = await propertyRepository.findById(propertyId);
+    if (!property) throw new Error('Property not found');
+
+    const current = (await verificationRepository.findByPropertyId(propertyId)) || property.verification || {
       verificationId: `ver_${Date.now()}`,
       propertyId,
-      ownerIdentityStatus: 'PENDING',
-      locationStatus: 'PENDING',
-      authorityDocumentStatus: 'PENDING',
-      availabilityStatus: 'PENDING',
-      mediaStatus: 'PENDING',
-      inspectionStatus: 'PENDING',
-      overallStatus: 'IN_REVIEW',
+      ownerIdentityStatus: 'PENDING' as VerificationSubStatus,
+      locationStatus: 'PENDING' as VerificationSubStatus,
+      authorityDocumentStatus: 'PENDING' as VerificationSubStatus,
+      availabilityStatus: 'PENDING' as VerificationSubStatus,
+      mediaStatus: 'PENDING' as VerificationSubStatus,
+      inspectionStatus: 'PENDING' as VerificationSubStatus,
+      overallStatus: 'IN_REVIEW' as VerificationOverallStatus,
     };
+
+    const taskByField: Array<[
+      'ownerIdentityStatus' | 'locationStatus' | 'authorityDocumentStatus' | 'availabilityStatus' | 'mediaStatus' | 'inspectionStatus',
+      'IDENTITY' | 'LOCATION' | 'OWNERSHIP' | 'AVAILABILITY' | 'MODERATION' | 'INSPECTION'
+    ]> = [
+      ['ownerIdentityStatus', 'IDENTITY'], ['locationStatus', 'LOCATION'], ['authorityDocumentStatus', 'OWNERSHIP'],
+      ['availabilityStatus', 'AVAILABILITY'], ['mediaStatus', 'MODERATION'], ['inspectionStatus', 'INSPECTION'],
+    ];
+
+    const changedFields = taskByField.filter(([field]) => updates[field] !== undefined && updates[field] !== current[field]);
+    for (const [, taskType] of changedFields) {
+      const permission = taskType === 'MODERATION' ? 'properties.moderate' : taskType === 'INSPECTION' ? 'inspections.update' : 'verification.review';
+      await verificationAssignmentService.assertTaskAssigned(adminUser, permission, 'PROPERTY', propertyId, [taskType]);
+    }
+    if (!changedFields.length) await verificationAssignmentService.assertAssigned(adminUser, propertyId);
 
     const now = new Date().toISOString();
     const updated: PropertyVerification = {
@@ -78,7 +87,42 @@ export class VerificationService {
     };
 
     const res = await verificationRepository.upsert(updated);
-    for (const [field, taskType] of taskByField) {
+
+    // If an authorized moderator / super admin explicitly passes mediaStatus in the checklist,
+    // keep property.moderationStatus in sync so final verification and marketplace eligibility match.
+    const mediaCheckChanged = changedFields.some(([field]) => field === 'mediaStatus');
+    if (updates.mediaStatus === 'PASSED' && property.moderationStatus !== 'APPROVED') {
+      const canModerate = await staffAuthorizationService.hasPermission(adminUser, 'properties.moderate', { resourceId: propertyId, region: property.state });
+      if (canModerate) {
+        let isAuthorizedForModeration = mediaCheckChanged;
+        if (!isAuthorizedForModeration) {
+          try {
+            await verificationAssignmentService.assertTaskAssigned(adminUser, 'properties.moderate', 'PROPERTY', propertyId, ['MODERATION']);
+            isAuthorizedForModeration = true;
+          } catch {
+            isAuthorizedForModeration = false;
+          }
+        }
+        if (isAuthorizedForModeration) {
+          await propertyRepository.update(propertyId, {
+            moderationStatus: 'APPROVED',
+            moderationReviewedAt: now,
+            moderationReviewedBy: adminUser.id,
+            moderationNotes: updates.reviewNotes?.trim() || 'Moderation approved during compliance checklist review.',
+          });
+          if (!mediaCheckChanged) {
+            await verificationAssignmentService.completeTask(
+              adminUser,
+              propertyId,
+              'MODERATION',
+              updates.reviewNotes || 'Moderation approved during compliance checklist review.'
+            );
+          }
+        }
+      }
+    }
+
+    for (const [field, taskType] of changedFields) {
       const status = updates[field];
       if (status && !['PENDING', 'IN_REVIEW', 'NOT_REVIEWED'].includes(status)) {
         await verificationAssignmentService.completeTask(adminUser, propertyId, taskType, updates.reviewNotes || `Verification check marked ${status}.`);
@@ -110,7 +154,7 @@ export class VerificationService {
     const property = await propertyRepository.findById(propertyId);
     if (!property) throw new Error('Property not found');
 
-    const current = await verificationRepository.findByPropertyId(propertyId);
+    const current = (await verificationRepository.findByPropertyId(propertyId)) || property.verification;
     if (!current) {
       throw new Error('Cannot approve listing: No verification record initiated for this property.');
     }
@@ -137,9 +181,14 @@ export class VerificationService {
     const approvedDocs = (property.documents || []).filter((d) => d.status === 'APPROVED' && [
       'DEED_OF_ASSIGNMENT', 'CERTIFICATE_OF_OCCUPANCY', 'GOVERNORS_CONSENT', 'LETTER_OF_AUTHORITY', 'RECEIPT_OF_PURCHASE',
     ].includes(d.documentType));
-    if (approvedDocs.length === 0) {
+    if (!hasApprovedAuthorityDocument(property)) {
       throw new Error(
         'Approval rejected: Property authority verification requires at least one reviewed and APPROVED title document on file.'
+      );
+    }
+    if (!hasCompletedPropertyImage(property)) {
+      throw new Error(
+        'Approval rejected: Listing must have at least one uploaded property photo before it can be published to the marketplace.'
       );
     }
     if (property.moderationStatus !== 'APPROVED') throw new Error('Approval rejected: Property moderation must be approved first.');
@@ -162,6 +211,7 @@ export class VerificationService {
 
     await propertyRepository.update(propertyId, {
       listingStatus: 'VERIFIED',
+      availabilityStatus: property.availabilityStatus || 'AVAILABLE',
       publishedAt: property.publishedAt || now,
       verification: approvedVerification,
     });
