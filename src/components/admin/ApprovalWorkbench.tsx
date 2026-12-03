@@ -332,8 +332,8 @@ export function ApprovalWorkbench({
                     {/* Left: Thumbnail & Details */}
                     <div className="flex items-start gap-4 min-w-0 flex-1">
                       <div className="relative h-20 w-24 rounded-xl overflow-hidden bg-slate-100 shrink-0 border border-slate-200">
-                        {p.media[0]?.url ? (
-                          <img src={p.media[0].url} alt={p.title} className="h-full w-full object-cover" />
+                        {p.media.find((m) => m.type === 'image' && m.url && !m.url.startsWith('blob:'))?.url ? (
+                          <img src={p.media.find((m) => m.type === 'image' && m.url && !m.url.startsWith('blob:'))!.url} alt={p.title} className="h-full w-full object-cover" />
                         ) : (
                           <div aria-label="No property image available" className="grid h-full w-full place-items-center text-slate-400">
                             <Home className="h-7 w-7" />
@@ -982,7 +982,7 @@ export function ApprovalWorkbench({
                 </div>
               ) : (
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                  {selectedProperty.media.map((med, idx) => (
+                  {selectedProperty.media.filter((med) => med.url && !med.url.startsWith('blob:')).map((med, idx) => (
                     <div key={med.id || idx} className="rounded-xl overflow-hidden border border-slate-200 bg-slate-100 aspect-video relative group">
                       {med.type === 'video' ? (
                         <div className="h-full w-full flex items-center justify-center bg-slate-900 text-white text-xs font-semibold">

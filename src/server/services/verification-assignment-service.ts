@@ -207,16 +207,20 @@ export class VerificationAssignmentService {
     await this.assertTaskAssigned(actor, permission, 'PROPERTY', propertyId, [taskType]);
     const client = this.optionalClient();
     if (!client) return null;
-    if (context.activeRoles.includes('SUPER_ADMIN')) {
+    {
       const { data: existingTask, error: lookupError } = await client.from('verification_tasks')
         .select('id').eq('property_id', propertyId).eq('task_type', taskType).maybeSingle();
       if (lookupError) throw new Error(`Could not inspect verification task: ${lookupError.message}`);
+      // Legacy listings may have no task row; nothing to complete.
       if (!existingTask) return null;
     }
     const { data, error } = await client.rpc('complete_verification_task', {
       target_property_id: propertyId, target_task_type: taskType, actor_user_id: actor.id, completion_notes: notes.trim(),
     });
-    if (error) throw new Error(`Could not complete the assigned task: ${error.message}`);
+    if (error) {
+      if (/task not found/i.test(error.message)) return null;
+      throw new Error(`Could not complete the assigned task: ${error.message}`);
+    }
     return data;
   }
 
