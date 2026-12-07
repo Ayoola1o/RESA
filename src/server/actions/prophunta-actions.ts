@@ -1072,24 +1072,48 @@ export async function transitionPropertyStatusAction(
 // --- NOTIFICATION ACTIONS (PRD Section 16) ---
 
 export async function getUserNotificationsAction() {
-  const user = await authService.requireUser();
-  return notificationService.getUserNotifications(user);
+  try {
+    const user = await authService.getCurrentUser();
+    if (!user) return [];
+    return await notificationService.getUserNotifications(user);
+  } catch (err) {
+    console.error('getUserNotificationsAction failed:', err);
+    return [];
+  }
 }
 
 export async function markNotificationAsReadAction(notificationId: string) {
-  const user = await authService.requireUser();
-  return notificationService.markAsRead(user, notificationId);
+  try {
+    const user = await authService.getCurrentUser();
+    if (!user) return null;
+    return await notificationService.markAsRead(user, notificationId);
+  } catch (err) {
+    console.error('markNotificationAsReadAction failed:', err);
+    return null;
+  }
 }
 
 export async function markAllNotificationsAsReadAction() {
-  const user = await authService.requireUser();
-  await notificationService.markAllAsRead(user);
-  return { success: true };
+  try {
+    const user = await authService.getCurrentUser();
+    if (!user) return { success: false };
+    await notificationService.markAllAsRead(user);
+    return { success: true };
+  } catch (err) {
+    console.error('markAllNotificationsAsReadAction failed:', err);
+    return { success: false };
+  }
 }
 
 export async function getUnreadNotificationCountAction() {
-  const user = await authService.requireUser();
-  return notificationService.getUnreadCount(user);
+  try {
+    const user = await authService.getCurrentUser();
+    if (!user) return 0;
+    return await notificationService.getUnreadCount(user);
+  } catch (err) {
+    console.error('getUnreadNotificationCountAction failed:', err);
+    return 0;
+  }
 }
 
 // --- PHASE 2: KYC & IDENTITY GOVERNANCE ACTIONS ---

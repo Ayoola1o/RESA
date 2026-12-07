@@ -54,6 +54,10 @@ export default function Header() {
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
 
   useEffect(() => {
+    if (!currentUser?.id) {
+      setNotifications([]);
+      return;
+    }
     getUserNotificationsAction().then((items) => {
       if (items) setNotifications(items);
     }).catch(() => {});

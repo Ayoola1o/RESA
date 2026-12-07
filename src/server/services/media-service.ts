@@ -1,5 +1,6 @@
 import { propertyService } from './property-service';
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import { randomUUID } from 'crypto';
 import { User, PropertyMedia, MediaType, MediaUploadStatus } from '@/types/prophunta';
@@ -7,11 +8,29 @@ import { propertyRepository } from '../repositories/property-repository';
 import { auditRepository } from '../repositories/audit-repository';
 import { supabaseStorageService } from './supabase-storage-service';
 
-const UPLOAD_DIR = path.join(process.cwd(), '.data', 'uploads', 'media');
+const CWD_UPLOAD_DIR = path.join(process.cwd(), '.data', 'uploads', 'media');
+const TMP_UPLOAD_DIR = path.join(os.tmpdir(), 'prophunta-data', 'uploads', 'media');
 
-// Ensure local media directory exists
-if (!fs.existsSync(UPLOAD_DIR)) {
-  fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+function resolveWritableUploadDir(): string {
+  for (const dir of [CWD_UPLOAD_DIR, TMP_UPLOAD_DIR]) {
+    try {
+      if (!fs.existsSync(dir)) {
+        fs.mkdirSync(dir, { recursive: true });
+      }
+      return dir;
+    } catch {
+      // Serverless runtime filesystem (e.g. /var/task) is read-only; fall back to os.tmpdir().
+    }
+  }
+  return TMP_UPLOAD_DIR;
+}
+
+function resolveExistingMediaPath(fileReference: string): string {
+  const cwdPath = path.join(CWD_UPLOAD_DIR, fileReference);
+  if (fs.existsSync(cwdPath)) return cwdPath;
+  const tmpPath = path.join(TMP_UPLOAD_DIR, fileReference);
+  if (fs.existsSync(tmpPath)) return tmpPath;
+  return cwdPath;
 }
 
 export class MediaService {
@@ -78,7 +97,8 @@ export class MediaService {
       fileBuffer, normalizedMimeType
     );
     if (!storageReference) {
-      await fs.promises.writeFile(path.join(UPLOAD_DIR, diskFileName), fileBuffer);
+      const uploadDir = resolveWritableUploadDir();
+      await fs.promises.writeFile(path.join(uploadDir, diskFileName), fileBuffer);
     }
 
     const mediaItem: PropertyMedia = {
@@ -212,7 +232,7 @@ export class MediaService {
       if (supabaseStorageService.isSupabaseReference(item.fileReference)) {
         await supabaseStorageService.remove(item.fileReference);
       } else {
-        const diskPath = path.join(UPLOAD_DIR, item.fileReference);
+        const diskPath = resolveExistingMediaPath(item.fileReference);
         if (fs.existsSync(diskPath)) {
           try {
             await fs.promises.unlink(diskPath);
@@ -285,7 +305,7 @@ export class MediaService {
    * Gets absolute disk path for a stored media file.
    */
   getDiskFilePath(fileReference: string): string {
-    return path.join(UPLOAD_DIR, fileReference);
+    return resolveExistingMediaPath(fileReference);
   }
 }
 

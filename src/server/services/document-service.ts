@@ -1,5 +1,6 @@
 import { propertyService } from './property-service';
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import { randomUUID } from 'crypto';
 import {
@@ -21,7 +22,30 @@ import { verificationAssignmentService } from './verification-assignment-service
 import { getSupabaseAdminClient } from '@/lib/supabase/admin';
 import { userRepository } from '../repositories/user-repository';
 
-const VAULT_DIR = path.join(process.cwd(), '.data', 'vault', 'documents');
+const CWD_VAULT_DIR = path.join(process.cwd(), '.data', 'vault', 'documents');
+const TMP_VAULT_DIR = path.join(os.tmpdir(), 'prophunta-data', 'vault', 'documents');
+
+function resolveWritableVaultDir(): string {
+  for (const dir of [CWD_VAULT_DIR, TMP_VAULT_DIR]) {
+    try {
+      if (!fs.existsSync(dir)) {
+        fs.mkdirSync(dir, { recursive: true });
+      }
+      return dir;
+    } catch {
+      // Serverless runtime filesystem (e.g. /var/task) is read-only; fall back to os.tmpdir().
+    }
+  }
+  return TMP_VAULT_DIR;
+}
+
+function resolveExistingVaultPath(fileReference: string): string {
+  const cwdPath = path.join(CWD_VAULT_DIR, fileReference);
+  if (fs.existsSync(cwdPath)) return cwdPath;
+  const tmpPath = path.join(TMP_VAULT_DIR, fileReference);
+  if (fs.existsSync(tmpPath)) return tmpPath;
+  return cwdPath;
+}
 
 function documentClient() {
   const client = getSupabaseAdminClient();
@@ -48,11 +72,6 @@ function userDocumentRow(document: UserDocument) {
     file_size: document.fileSize, mime_type: document.mimeType, status: document.status,
     review_data: {}, uploaded_at: document.uploadedAt,
   };
-}
-
-// Ensure vault directory exists
-if (!fs.existsSync(VAULT_DIR)) {
-  fs.mkdirSync(VAULT_DIR, { recursive: true });
 }
 
 export class DocumentService {
@@ -96,7 +115,10 @@ export class DocumentService {
       'verification-files', `properties/${propertyId}/${docId}${extensionByMime[normalizedMimeType]}`,
       fileBuffer, normalizedMimeType
     );
-    if (!storageReference) fs.writeFileSync(path.join(VAULT_DIR, diskFileName), fileBuffer);
+    if (!storageReference) {
+      const vaultDir = resolveWritableVaultDir();
+      fs.writeFileSync(path.join(vaultDir, diskFileName), fileBuffer);
+    }
 
     const newDoc: PropertyDocument = {
       id: docId,
@@ -170,9 +192,10 @@ export class DocumentService {
         await verificationAssignmentService.assertAssigned(user, foundProperty.id, ['OWNERSHIP']);
       }
 
+      const propVaultPath = resolveExistingVaultPath(foundDoc.fileReference);
       const fileBuffer = await supabaseStorageService.download(foundDoc.fileReference)
-        ?? (fs.existsSync(path.join(VAULT_DIR, foundDoc.fileReference))
-          ? fs.readFileSync(path.join(VAULT_DIR, foundDoc.fileReference))
+        ?? (fs.existsSync(propVaultPath)
+          ? fs.readFileSync(propVaultPath)
           : null);
       if (!fileBuffer) throw new Error('Document file missing from secure vault');
 
@@ -220,9 +243,10 @@ export class DocumentService {
         await staffAuthorizationService.assertPermission(user, 'documents.view_sensitive');
         await verificationAssignmentService.assertUserAssigned(user, userDoc.userId);
       }
+      const userVaultPath = resolveExistingVaultPath(userDoc.fileReference);
       const fileBuffer = await supabaseStorageService.download(userDoc.fileReference)
-        ?? (fs.existsSync(path.join(VAULT_DIR, userDoc.fileReference))
-          ? fs.readFileSync(path.join(VAULT_DIR, userDoc.fileReference))
+        ?? (fs.existsSync(userVaultPath)
+          ? fs.readFileSync(userVaultPath)
           : null);
       if (!fileBuffer) throw new Error('Credential document missing from secure vault');
 
@@ -294,7 +318,10 @@ export class DocumentService {
       'verification-files', `users/${user.id}/${docId}${extensionByMime[normalizedMimeType]}`,
       fileBuffer, normalizedMimeType
     );
-    if (!storageReference) fs.writeFileSync(path.join(VAULT_DIR, diskFileName), fileBuffer);
+    if (!storageReference) {
+      const vaultDir = resolveWritableVaultDir();
+      fs.writeFileSync(path.join(vaultDir, diskFileName), fileBuffer);
+    }
 
     const newDoc: UserDocument = {
       id: docId,
@@ -448,7 +475,7 @@ export class DocumentService {
     if (supabaseStorageService.isSupabaseReference(doc.fileReference)) {
       await supabaseStorageService.remove(doc.fileReference);
     } else {
-      const diskPath = path.join(VAULT_DIR, doc.fileReference);
+      const diskPath = resolveExistingVaultPath(doc.fileReference);
       if (fs.existsSync(diskPath)) {
         try {
           fs.unlinkSync(diskPath);
@@ -555,7 +582,7 @@ export class DocumentService {
     if (supabaseStorageService.isSupabaseReference(doc.fileReference)) {
       await supabaseStorageService.remove(doc.fileReference);
     } else {
-      const diskPath = path.join(VAULT_DIR, doc.fileReference);
+      const diskPath = resolveExistingVaultPath(doc.fileReference);
       if (fs.existsSync(diskPath)) {
         try {
           fs.unlinkSync(diskPath);
@@ -606,7 +633,7 @@ export class DocumentService {
   }
 
   getVaultFilePath(fileReference: string): string {
-    return path.join(VAULT_DIR, fileReference);
+    return resolveExistingVaultPath(fileReference);
   }
 }
 
